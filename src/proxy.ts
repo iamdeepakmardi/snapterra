@@ -4,6 +4,38 @@ import type { NextRequest } from "next/server";
 export default async function proxy(request: NextRequest) {
   const token = request.cookies.get("snapterra_token")?.value;
   const { pathname } = request.nextUrl;
+  const origin = request.headers.get("origin");
+
+  // Handle CORS for API routes
+  if (pathname.startsWith("/api/")) {
+    const response = request.method === "OPTIONS" 
+      ? new NextResponse(null, { status: 200 }) 
+      : NextResponse.next();
+
+    if (origin) {
+      response.headers.set("Access-Control-Allow-Origin", origin);
+    } else {
+      response.headers.set("Access-Control-Allow-Origin", "*");
+    }
+    response.headers.set("Access-Control-Allow-Credentials", "true");
+    response.headers.set(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    );
+    response.headers.set(
+      "Access-Control-Allow-Headers",
+      "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization"
+    );
+
+    // If it's a preflight request, return immediately
+    if (request.method === "OPTIONS") {
+      return response;
+    }
+    
+    // For regular API requests, return the response with added headers
+    // so that the route handlers receive the request but response has CORS
+    return response;
+  }
 
   const isAuthPage = pathname === "/login" || pathname === "/signup";
 
@@ -66,7 +98,7 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Protect all app routes, auth pages, and the upgrade page
+  // Protect all app routes, auth pages, and the upgrade page, plus handle APIs
   matcher: [
     "/",
     "/settings",
@@ -76,5 +108,6 @@ export const config = {
     "/login",
     "/signup",
     "/upgrade",
+    "/api/:path*",
   ],
 };
