@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserIdFromRequest } from "@/lib/auth";
 import DodoPayments from "dodopayments";
+import { dodoEnvironment } from "@/lib/env";
 
 export async function POST(request: Request) {
   try {
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
 
     const dodo = new DodoPayments({
       bearerToken: apiKey,
-      environment: process.env.NODE_ENV === "production" ? "live_mode" : "test_mode",
+      environment: dodoEnvironment,
     });
 
     const session = await dodo.checkoutSessions.create({

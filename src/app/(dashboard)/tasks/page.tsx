@@ -1,181 +1,445 @@
 "use client";
 
+import { useState, useMemo, useCallback, memo } from "react";
 import {
-  CheckSquare,
-  Square,
   Trash2,
   Loader2,
-  Clock,
-  ArrowRight,
-  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  CheckCircle2,
   Circle,
-  MoreVertical,
+  Plus,
+  ArrowUpRight,
+  RotateCcw,
+  GripVertical,
 } from "lucide-react";
 import {
-  useTasksQuery,
-  useUpdateTaskStatusMutation,
+  useTasksColumnQuery,
+  useBacklogInfiniteQuery,
+  useCreateTaskMutation,
+  useUpdateTaskMutation,
   useDeleteTaskMutation,
   Task,
 } from "@/hooks/useTasks";
 import { toast } from "sonner";
+import {
+  DndContext,
+  DragOverlay,
+  rectIntersection,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragStartEvent,
+  DragOverEvent,
+  DragEndEvent,
+  useDroppable,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
-const COLUMNS = [
-  { id: "todo", title: "To Do", icon: Circle, color: "text-zinc-400" },
-  {
-    id: "in-progress",
-    title: "In Progress",
-    icon: Clock,
-    color: "text-blue-500",
-  },
-  { id: "done", title: "Completed", icon: CheckSquare, color: "text-green-500" },
-] as const;
+// Memoize TaskCard for performance
+const MemoizedTaskCard = memo(TaskCard);
 
 export default function TasksPage() {
-  const { data: tasks = [], isLoading } = useTasksQuery();
-  const updateStatusMutation = useUpdateTaskStatusMutation();
-  const deleteMutation = useDeleteTaskMutation();
+  const [selectedDoneDate, setSelectedDoneDate] = useState(new Date().toISOString().split("T")[0]);
+  const [activeTask, setActiveTask] = useState<Task | null>(null);
 
-  const updateStatus = async (id: number, status: Task["status"]) => {
-    updateStatusMutation.mutate(
-      { id, status },
-      {
-        onSuccess: () => toast.success(`Moved to ${status}`),
-        onError: () => toast.error("Failed to move task"),
-      }
-    );
+  const backlogQuery = useBacklogInfiniteQuery();
+  const todayQuery = useTasksColumnQuery("today");
+  const doneQuery = useTasksColumnQuery("done", selectedDoneDate);
+
+  const createTask = useCreateTaskMutation();
+  const updateTask = useUpdateTaskMutation();
+  const deleteTask = useDeleteTaskMutation();
+
+  const backlogTasks = useMemo(() => 
+    backlogQuery.data?.pages.flatMap(page => page.tasks) || []
+  , [backlogQuery.data]);
+
+  const todayTasks = useMemo(() => todayQuery.data || [], [todayQuery.data]);
+  const doneTasks = useMemo(() => doneQuery.data || [], [doneQuery.data]);
+
+  const allTasks = useMemo(() => [...backlogTasks, ...todayTasks, ...doneTasks], [backlogTasks, todayTasks, doneTasks]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const findContainer = useCallback((id: string | number) => {
+    if (id === "backlog" || id === "today" || id === "done") return id as "backlog" | "today" | "done";
+    
+    if (todayTasks.some(t => t.id === id)) return "today";
+    if (backlogTasks.some(t => t.id === id)) return "backlog";
+    if (doneTasks.some(t => t.id === id)) return "done";
+    
+    return null;
+  }, [todayTasks, backlogTasks, doneTasks]);
+
+  const onDragStart = (event: DragStartEvent) => {
+    const { active } = event;
+    const task = allTasks.find(t => t.id === active.id);
+    if (task) setActiveTask(task);
   };
 
-  const onDelete = async (id: number) => {
-    toast.info("Deleting task...", { id: "delete-task" });
-    deleteMutation.mutate(id, {
-      onSuccess: () => toast.success("Task deleted", { id: "delete-task" }),
-      onError: () => toast.error("Failed to delete task", { id: "delete-task" }),
-    });
+  const onDragOver = (event: DragOverEvent) => {
+    // No-op for now, but required by some dnd configurations
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <Loader2 size={32} className="animate-spin text-zinc-200" />
-      </div>
-    );
-  }
+  const onDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveTask(null);
+
+    if (!over) return;
+
+    const activeId = active.id as number;
+    const overId = over.id;
+
+    const activeContainer = findContainer(activeId);
+    const overContainer = findContainer(overId);
+
+    if (!activeContainer || !overContainer || activeContainer === overContainer) return;
+
+    const task = allTasks.find(t => t.id === activeId);
+    if (!task) return;
+
+    if (overContainer === "today") {
+      const today = new Date().toISOString().split("T")[0];
+      updateTask.mutate({ id: task.id, scheduled_date: today, status: "todo" });
+    } else if (overContainer === "backlog") {
+      updateTask.mutate({ id: task.id, scheduled_date: null, status: "todo" });
+    } else if (overContainer === "done") {
+      updateTask.mutate({ id: task.id, status: "done" });
+    }
+  };
+
+  const handleCreate = useCallback(async (title: string, scheduled_date: string | null) => {
+    try {
+      await createTask.mutateAsync({ title, scheduled_date });
+      toast.success("Task created");
+    } catch (err) {
+      toast.error("Failed to create task");
+    }
+  }, [createTask]);
+
+  const handleDelete = useCallback((id: number) => {
+    deleteTask.mutate(id);
+  }, [deleteTask]);
 
   return (
-    <div className="flex-1 flex flex-col bg-zinc-50 dark:bg-zinc-950 overflow-hidden w-full">
-      <header className="h-16 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between px-8 bg-white dark:bg-zinc-950 shrink-0">
+    <div className="flex-1 flex flex-col bg-white overflow-hidden w-full h-full select-none">
+      <header className="h-16 border-b border-zinc-100 flex items-center justify-between px-8 bg-white shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-zinc-900 dark:text-white">Task Board</h2>
-          <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 text-[10px] font-bold rounded-full uppercase tracking-wider">
-            {tasks.length} Total
-          </span>
+          <h2 className="font-bold text-black text-lg tracking-tight">Focus Board</h2>
         </div>
       </header>
 
-      <section className="flex-1 overflow-x-auto p-6">
-        <div className="flex gap-6 h-full min-w-[900px]">
-          {COLUMNS.map((column) => (
-            <div
-              key={column.id}
-              className="flex-1 flex flex-col min-w-[300px] bg-zinc-100/50 dark:bg-zinc-900/30 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50"
+      <DndContext
+        sensors={sensors}
+        collisionDetection={rectIntersection}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+      >
+        <section className="flex-1 overflow-x-auto p-6 bg-zinc-50/50">
+          <div className="flex gap-6 h-full min-w-[1000px]">
+            {/* BACKLOG COLUMN */}
+            <TaskColumn
+              id="backlog"
+              title="Backlog"
+              icon={<Circle className="text-zinc-400" size={16} />}
+              onAdd={handleCreate}
+              showDatePicker={true}
+              isLoading={createTask.isPending}
             >
-              <div className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <column.icon size={16} className={column.color} />
-                  <h3 className="font-bold text-sm text-zinc-700 dark:text-zinc-300 uppercase tracking-tight">
-                    {column.title}
-                  </h3>
-                  <span className="ml-1 text-xs text-zinc-400 dark:text-zinc-500 font-medium">
-                    {tasks.filter((t) => t.status === column.id).length}
-                  </span>
-                </div>
-                <MoreVertical size={14} className="text-zinc-400 dark:text-zinc-600" />
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                {tasks
-                  .filter((t) => t.status === column.id)
-                  .map((task) => (
-                    <div
+              <SortableContext items={backlogTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                <div className="space-y-3 min-h-[150px]">
+                  {backlogTasks.map((task) => (
+                    <SortableTaskCard
                       key={task.id}
-                      className="group bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow transition-all duration-200"
-                    >
-                      <div className="flex justify-between items-start mb-2">
-                        <h4
-                          className={`text-sm font-semibold leading-snug ${
-                            task.status === "done"
-                              ? "text-zinc-400 dark:text-zinc-600 line-through"
-                              : "text-zinc-900 dark:text-zinc-100"
-                          }`}
-                        >
-                          {task.title}
-                        </h4>
-                        <button
-                          onClick={() => onDelete(task.id)}
-                          className="p-1 text-zinc-300 dark:text-zinc-700 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded transition-all opacity-0 group-hover:opacity-100"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-
-                      {task.description && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-3 mb-4 leading-relaxed">
-                          {task.description}
-                        </p>
-                      )}
-
-                      <div className="flex items-center justify-between pt-3 border-t border-zinc-50 dark:border-zinc-800">
-                        <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
-                          <Clock size={12} />
-                          {new Date(task.created_at).toLocaleDateString()}
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          {column.id !== "todo" && (
-                            <button
-                              onClick={() =>
-                                updateStatus(
-                                  task.id,
-                                  column.id === "done" ? "in-progress" : "todo"
-                                )
-                              }
-                              className="p-1 text-zinc-400 dark:text-zinc-600 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded transition-colors"
-                              title="Move back"
-                            >
-                              <ArrowLeft size={14} />
-                            </button>
-                          )}
-                          {column.id !== "done" && (
-                            <button
-                              onClick={() =>
-                                updateStatus(
-                                  task.id,
-                                  column.id === "todo" ? "in-progress" : "done"
-                                )
-                              }
-                              className="p-1 text-zinc-400 dark:text-zinc-600 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded transition-colors"
-                              title="Move forward"
-                            >
-                              <ArrowRight size={14} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                      task={task}
+                      onDelete={() => handleDelete(task.id)}
+                    />
                   ))}
+                  {backlogQuery.hasNextPage && (
+                    <button
+                      onClick={() => backlogQuery.fetchNextPage()}
+                      className="w-full py-2 text-[10px] font-bold text-zinc-400 hover:text-zinc-900 transition-colors"
+                    >
+                      {backlogQuery.isFetchingNextPage ? "LOADING..." : "LOAD MORE"}
+                    </button>
+                  )}
+                  {backlogTasks.length === 0 && !backlogQuery.isLoading && <EmptyState />}
+                </div>
+              </SortableContext>
+            </TaskColumn>
 
-                {tasks.filter((t) => t.status === column.id).length === 0 && (
-                  <div className="h-24 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl flex items-center justify-center">
-                    <p className="text-[11px] text-zinc-400 dark:text-zinc-600 font-medium italic">
-                      Empty
-                    </p>
-                  </div>
-                )}
-              </div>
+            {/* TODAY COLUMN */}
+            <TaskColumn
+              id="today"
+              title="Today"
+              icon={<Calendar className="text-[#f06548]" size={16} />}
+              onAdd={(title) => handleCreate(title, new Date().toISOString().split("T")[0])}
+              showDatePicker={false}
+              isLoading={createTask.isPending}
+            >
+              <SortableContext items={todayTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                <div className="space-y-3 min-h-[150px]">
+                  {todayTasks.map((task) => (
+                    <SortableTaskCard
+                      key={task.id}
+                      task={task}
+                      onDelete={() => handleDelete(task.id)}
+                      actions={
+                        <button
+                          onClick={() => updateTask.mutate({ id: task.id, status: "done" })}
+                          className="p-1.5 text-zinc-300 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                        >
+                          <CheckCircle2 size={14} />
+                        </button>
+                      }
+                    />
+                  ))}
+                  {todayTasks.length === 0 && !todayQuery.isLoading && <EmptyState text="Clear for today!" />}
+                </div>
+              </SortableContext>
+            </TaskColumn>
+
+            {/* DONE COLUMN */}
+            <TaskColumn
+              id="done"
+              title="Done"
+              icon={<CheckCircle2 className="text-green-500" size={16} />}
+              onAdd={() => {}}
+              showDatePicker={false}
+              headerExtra={
+                <div className="flex items-center gap-1 bg-white border border-zinc-200 rounded-lg p-0.5">
+                  <button onClick={() => {
+                    const date = new Date(selectedDoneDate);
+                    date.setDate(date.getDate() - 1);
+                    setSelectedDoneDate(date.toISOString().split("T")[0]);
+                  }} className="p-1 hover:bg-zinc-100 rounded text-zinc-500"><ChevronLeft size={14} /></button>
+                  <span className="text-[10px] font-bold text-zinc-600 px-1 min-w-[80px] text-center">
+                    {selectedDoneDate === new Date().toISOString().split("T")[0] ? "TODAY" : selectedDoneDate}
+                  </span>
+                  <button onClick={() => {
+                    const date = new Date(selectedDoneDate);
+                    date.setDate(date.getDate() + 1);
+                    setSelectedDoneDate(date.toISOString().split("T")[0]);
+                  }} className="p-1 hover:bg-zinc-100 rounded text-zinc-500"><ChevronRight size={14} /></button>
+                </div>
+              }
+            >
+              <SortableContext items={doneTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                <div className="space-y-3 min-h-[150px]">
+                  {doneTasks.map((task) => (
+                    <SortableTaskCard
+                      key={task.id}
+                      task={task}
+                      onDelete={() => handleDelete(task.id)}
+                      actions={
+                        <button
+                          onClick={() => updateTask.mutate({ id: task.id, status: "todo", scheduled_date: null })}
+                          className="p-1.5 text-zinc-300 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
+                        >
+                          <RotateCcw size={14} />
+                        </button>
+                      }
+                    />
+                  ))}
+                  {doneTasks.length === 0 && !doneQuery.isLoading && <EmptyState text="Nothing completed yet" />}
+                </div>
+              </SortableContext>
+            </TaskColumn>
+          </div>
+        </section>
+
+        <DragOverlay dropAnimation={null}>
+          {activeTask ? (
+            <div className="w-[300px] shadow-2xl scale-105 opacity-90 pointer-events-none">
+              <MemoizedTaskCard task={activeTask} onDelete={() => {}} />
             </div>
-          ))}
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+    </div>
+  );
+}
+
+function TaskColumn({ id, title, icon, children, onAdd, showDatePicker, isLoading, headerExtra }: { id: string; title: string; icon: React.ReactNode; children: React.ReactNode; onAdd: (title: string, date: string | null) => void; showDatePicker: boolean; isLoading?: boolean; headerExtra?: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  const [isAdding, setIsAdding] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [date, setDate] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || isLoading) return;
+    onAdd(newTitle, date || null);
+    setNewTitle("");
+    setDate("");
+    setIsAdding(false);
+  };
+
+  return (
+    <div ref={setNodeRef} className={`flex-1 flex flex-col min-w-[320px] bg-white rounded-2xl border transition-all duration-300 shadow-sm overflow-hidden ${isOver ? "border-[#f06548] ring-4 ring-[#f06548]/5 bg-[#f06548]/5" : "border-zinc-100"}`}>
+      <div className="p-5 border-b border-zinc-50 flex items-center justify-between bg-white">
+        <div className="flex items-center gap-2">
+          {icon}
+          <h3 className="font-bold text-xs text-zinc-800 uppercase tracking-widest">{title}</h3>
         </div>
-      </section>
+        <div className="flex items-center gap-2">
+          {headerExtra}
+          {title !== "Done" && (
+            <button 
+              onClick={() => setIsAdding(!isAdding)}
+              className={`p-1 rounded-lg transition-colors ${isAdding ? "bg-zinc-200 text-zinc-600" : "text-zinc-400 hover:bg-zinc-100"}`}
+            >
+              <Plus size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col">
+        {isAdding && (
+          <form onSubmit={handleSubmit} className="mb-4 p-4 bg-zinc-50 rounded-xl border border-zinc-200 space-y-3">
+            <input
+              autoFocus
+              placeholder="Task title..."
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full bg-transparent text-sm font-medium focus:outline-none placeholder:text-zinc-400"
+            />
+            <div className="flex items-center gap-2">
+              {showDatePicker && (
+                <div className="flex items-center gap-1.5 bg-white border border-zinc-200 rounded-lg px-2 py-1 shrink-0">
+                  <Calendar size={12} className="text-[#f06548]" />
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="text-[10px] font-bold focus:outline-none bg-transparent"
+                  />
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="flex-1 bg-black text-white text-[10px] font-bold py-1.5 rounded-lg hover:bg-zinc-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isLoading && <Loader2 size={12} className="animate-spin" />}
+                {isLoading ? "ADDING..." : "ADD TASK"}
+              </button>
+            </div>
+          </form>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SortableTaskCard(props: { task: Task; onDelete: () => void; actions?: React.ReactNode }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: props.task.id });
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    opacity: isDragging ? 0.3 : 1,
+    zIndex: isDragging ? 50 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes}>
+      <MemoizedTaskCard {...props} dragHandleProps={listeners} />
+    </div>
+  );
+}
+
+function TaskCard({ task, onDelete, actions, dragHandleProps }: { task: Task; onDelete: () => void; actions?: React.ReactNode; dragHandleProps?: any }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div className="group bg-white p-5 rounded-2xl border border-zinc-100 shadow-sm hover:border-[#f06548]/50 hover:shadow-xl hover:shadow-[#f06548]/5 transition-all duration-300 relative overflow-hidden">
+      <div className="flex items-start gap-3">
+        <div {...dragHandleProps} className="mt-1 cursor-grab active:cursor-grabbing text-zinc-300 hover:text-[#f06548] transition-colors shrink-0">
+          <GripVertical size={16} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between items-start gap-2">
+            <h4 
+              className={`text-sm font-semibold leading-tight break-words cursor-pointer ${task.status === "done" ? "text-zinc-400 line-through" : "text-zinc-900"}`}
+              onClick={() => setIsExpanded(!isExpanded)}
+            >
+              {task.title}
+            </h4>
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              {actions}
+              <button
+                onClick={onDelete}
+                className="p-1.5 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          </div>
+          
+          {(task.description || isExpanded) && (
+            <p 
+              onClick={() => setIsExpanded(!isExpanded)}
+              className={`text-xs text-zinc-500 mt-2 leading-relaxed cursor-pointer ${isExpanded ? "" : "line-clamp-2"}`}
+            >
+              {task.description || <span className="italic opacity-50 text-[10px]">No description</span>}
+            </p>
+          )}
+
+          <div className="flex items-center justify-between mt-4 pt-3 border-t border-zinc-50">
+            {task.scheduled_date ? (
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#f06548] bg-[#f06548]/5 px-2 py-0.5 rounded-full">
+                <Calendar size={10} />
+                {new Date(task.scheduled_date).toLocaleDateString()}
+              </div>
+            ) : (
+              <div className="text-[10px] font-medium text-zinc-400 italic">Unscheduled</div>
+            )}
+            <div className="text-[10px] font-medium text-zinc-400 uppercase tracking-wider">
+              {new Date(task.created_at).toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ text = "No tasks found" }: { text?: string }) {
+  return (
+    <div className="py-12 flex flex-col items-center justify-center text-center">
+      <div className="w-12 h-12 bg-zinc-50 rounded-full flex items-center justify-center mb-3">
+        <Loader2 size={20} className="text-zinc-200" />
+      </div>
+      <p className="text-[11px] font-medium text-zinc-400 italic">{text}</p>
     </div>
   );
 }

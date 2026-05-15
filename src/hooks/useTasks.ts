@@ -1,100 +1,177 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import api from "@/lib/axios";
 
 export interface Task {
   id: number;
+  user_id: number;
   title: string;
-  description: string;
-  status: "todo" | "in-progress" | "done";
+  description: string | null;
+  status: string;
+  scheduled_date: string | null;
+  completed_at: string | null;
+  position: number;
   created_at: string;
 }
 
-/**
- * FETCH TASKS: Simple data retrieval
- * Uses useQuery to fetch and cache the tasks list.
- */
-export const useTasksQuery = () => {
+export const useTasksColumnQuery = (column: "backlog" | "today" | "done", date?: string) => {
   return useQuery<Task[]>({
-    queryKey: ["tasks"], // Unique cache key
+    queryKey: ["tasks", column, date],
     queryFn: async () => {
-      const { data } = await api.get("/tasks");
+      const params: any = { column };
+      if (date) params.date = date;
+      const { data } = await api.get("/tasks", { params });
       return data;
     },
+    refetchOnWindowFocus: false,
+    staleTime: 5000, // Keep data fresh for 5 seconds to reduce jitter
   });
 };
 
-/**
- * CREATE TASK: Add new data
- * Uses useMutation to post a new task and refresh the cache.
- */
+export const useBacklogInfiniteQuery = () => {
+  return useInfiniteQuery({
+    queryKey: ["tasks", "backlog"],
+    queryFn: async ({ pageParam = 0 }) => {
+      const { data } = await api.get("/tasks", {
+        params: { column: "backlog", cursor: pageParam },
+      });
+      return data;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 5000,
+  });
+};
+
 export const useCreateTaskMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (newTask: { title: string; description: string }) => {
+    mutationFn: async (newTask: {
+      title: string;
+      description?: string;
+      scheduled_date?: string | null;
+    }) => {
       const { data } = await api.post("/tasks", newTask);
       return data;
     },
+    onMutate: async (newTask) => {
+      await queryClient.cancelQueries({ queryKey: ["tasks"] });
+      const previousTasks = queryClient.getQueryData(["tasks"]);
+      
+      // Optimistically add to Today if date matches
+      const todayStr = new Date().toISOString().split("T")[0];
+      if (newTask.scheduled_date && newTask.scheduled_date.startsWith(todayStr)) {
+        queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => [
+          {
+            id: -Date.now(), // Temporary ID
+            description: newTask.description || null,
+            status: "todo",
+            created_at: new Date().toISOString(),
+            ...newTask,
+          } as Task,
+          ...(old || []),
+        ]);
+      } else if (!newTask.scheduled_date) {
+        // Add to backlog
+        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+          if (!old) return old;
+          const firstPage = old.pages[0];
+          const newPages = [...old.pages];
+          newPages[0] = {
+            ...firstPage,
+            tasks: [
+              {
+                id: -Date.now(),
+                status: "todo",
+                created_at: new Date().toISOString(),
+                ...newTask,
+              } as Task,
+              ...firstPage.tasks
+            ]
+          };
+          return { ...old, pages: newPages };
+        });
+      }
+      
+      return { previousTasks };
+    },
     onSuccess: () => {
-      // Refresh the 'tasks' list to show the new entry
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 };
 
-/**
- * UPDATE TASK STATUS: With Optimistic Updates
- * This makes the UI feel instant by updating the cache BEFORE the server responds.
- */
-export const useUpdateTaskStatusMutation = () => {
+export const useUpdateTaskMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
       id,
-      status,
-    }: {
-      id: number;
-      status: "todo" | "in-progress" | "done";
-    }) => {
-      const { data } = await api.patch(`/tasks/${id}/status`, { status });
+      ...updates
+    }: Partial<Task> & { id: number }) => {
+      const { data } = await api.patch(`/tasks/${id}`, updates);
       return data;
     },
-    // Step 1: When mutate() is called
-    onMutate: async (updatedTask) => {
-      // Cancel background refetches so they don't overwrite us
+    onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: ["tasks"] });
+      const previousState = queryClient.getQueryCache().findAll({ queryKey: ["tasks"] });
 
-      // Snapshot the current cache (for rollback)
-      const previousTasks = queryClient.getQueryData<Task[]>(["tasks"]);
+      // Find the task across all caches
+      let taskToMove: Task | undefined;
+      const todayTasks = queryClient.getQueryData<Task[]>(["tasks", "today"]);
+      const backlogData = queryClient.getQueryData<any>(["tasks", "backlog"]);
+      
+      taskToMove = todayTasks?.find(t => t.id === variables.id) || 
+                   backlogData?.pages.flatMap((p: any) => p.tasks).find((t: any) => t.id === variables.id);
 
-      // Manually update the cache to show the new status immediately
-      queryClient.setQueryData<Task[]>(["tasks"], (old) => {
-        return old?.map((t) =>
-          t.id === updatedTask.id ? { ...t, status: updatedTask.status } : t,
+      if (taskToMove) {
+        const updatedTask = { ...taskToMove, ...variables };
+
+        // 1. Remove from all sources
+        queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => old?.filter(t => t.id !== variables.id));
+        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+          if (!old) return old;
+          return {
+            ...old,
+            pages: old.pages.map((p: any) => ({
+              ...p,
+              tasks: p.tasks.filter((t: any) => t.id !== variables.id)
+            }))
+          };
+        });
+        queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: any) => 
+          Array.isArray(old) ? old.filter(t => t.id !== variables.id) : old
         );
-      });
 
-      return { previousTasks };
-    },
-    // Step 2: If the server request fails
-    onError: (err, updatedTask, context) => {
-      // Revert to the snapshot we took in onMutate
-      if (context?.previousTasks) {
-        queryClient.setQueryData(["tasks"], context.previousTasks);
+        // 2. Add to destination
+        const todayStr = new Date().toISOString().split("T")[0];
+        if (updatedTask.status === "done") {
+          queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: any) => 
+            Array.isArray(old) ? [updatedTask, ...old] : [updatedTask]
+          );
+        } else if (updatedTask.scheduled_date && updatedTask.scheduled_date.startsWith(todayStr)) {
+          queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => [updatedTask, ...(old || [])]);
+        } else {
+          queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+            if (!old) return old;
+            const newPages = [...old.pages];
+            newPages[0] = { ...newPages[0], tasks: [updatedTask, ...newPages[0].tasks] };
+            return { ...old, pages: newPages };
+          });
+        }
       }
+
+      return { previousState };
     },
-    // Step 3: Once finished (error or success)
+    onError: (err, variables, context) => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
     onSettled: () => {
-      // Refetch from server to ensure we are perfectly in sync
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 };
 
-/**
- * DELETE TASK: Remove data
- */
 export const useDeleteTaskMutation = () => {
   const queryClient = useQueryClient();
 
@@ -102,8 +179,21 @@ export const useDeleteTaskMutation = () => {
     mutationFn: async (id: number) => {
       await api.delete(`/tasks/${id}`);
     },
-    onSuccess: () => {
-      // Refresh the list after deletion
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["tasks"] });
+      queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => old?.filter((t) => t.id !== id));
+      queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            tasks: page.tasks.filter((t: any) => t.id !== id)
+          }))
+        };
+      });
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });

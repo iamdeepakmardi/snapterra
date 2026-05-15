@@ -28,19 +28,31 @@ export async function GET(request: Request) {
   const page = parseInt(searchParams.get("page") || "1");
   const limit = parseInt(searchParams.get("limit") || "20");
   const offset = (page - 1) * limit;
+  const q = searchParams.get("q");
 
   try {
-    const result = await query(
-      `SELECT l.*, STRING_AGG(t.name, ',') as tags 
-       FROM links l
-       LEFT JOIN link_tags lt ON l.id = lt.link_id
-       LEFT JOIN tags t ON lt.tag_id = t.id
-       WHERE l.user_id = $1 AND l.deleted_at IS NULL
-       GROUP BY l.id
-       ORDER BY l.created_at DESC
-       LIMIT $2 OFFSET $3`,
-      [userId, limit, offset],
-    );
+    let sql = `
+      SELECT l.*, STRING_AGG(t.name, ',') as tags 
+      FROM links l
+      LEFT JOIN link_tags lt ON l.id = lt.link_id
+      LEFT JOIN tags t ON lt.tag_id = t.id
+      WHERE l.user_id = $1 AND l.deleted_at IS NULL
+    `;
+    const params: any[] = [userId];
+
+    if (q) {
+      sql += ` AND (l.title ILIKE $${params.length + 1} OR l.url ILIKE $${params.length + 1} OR t.name ILIKE $${params.length + 1})`;
+      params.push(`%${q}%`);
+    }
+
+    sql += `
+      GROUP BY l.id
+      ORDER BY l.created_at DESC
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+    `;
+    params.push(limit, offset);
+
+    const result = await query(sql, params);
     return NextResponse.json(result.rows);
   } catch (error) {
     console.error("Error fetching links: ", error);

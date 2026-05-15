@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Image as ImageIcon, Loader2, Trash2, X } from "lucide-react";
+import { Image as ImageIcon, Loader2, Trash2, X, Search } from "lucide-react";
 import {
   useScreenshotsQuery,
   useDeleteScreenshotMutation,
@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 export default function ScreenshotsPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const observerTarget = useRef<HTMLDivElement>(null);
   const deleteMutation = useDeleteScreenshotMutation();
   const removeTagMutation = useRemoveScreenshotTagMutation();
@@ -25,7 +26,7 @@ export default function ScreenshotsPage() {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
-  } = useScreenshotsQuery();
+  } = useScreenshotsQuery(search);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
@@ -73,30 +74,42 @@ export default function ScreenshotsPage() {
 
   return (
     <>
-      <header className="h-16 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between px-4 lg:px-8 bg-white dark:bg-zinc-950 shrink-0">
-        <h2 className="font-medium text-black dark:text-white">
-          All Screenshots
-        </h2>
-        <div className="text-xs italic text-zinc-500 dark:text-zinc-400 hidden sm:block">
-          Showing {screenshots.length} results
+      <header className="h-16 border-b border-zinc-100 flex items-center justify-between px-4 lg:px-8 bg-white shrink-0">
+        <div className="flex items-center gap-4 flex-1">
+          <h2 className="font-bold text-black text-lg tracking-tight shrink-0">
+            Screenshots
+          </h2>
+          <div className="relative max-w-md w-full hidden sm:block">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+            <input
+              type="text"
+              placeholder="Search screenshots by title or tags..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-zinc-50 border border-zinc-100 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06548]/10 focus:border-[#f06548] transition-all"
+            />
+          </div>
+        </div>
+        <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest hidden md:block">
+          {screenshots.length} ITEMS
         </div>
       </header>
 
-      <section className="flex-1 overflow-y-auto bg-white dark:bg-zinc-950">
+      <section className="flex-1 overflow-y-auto bg-white">
         {isLoading ? (
           <div className="flex justify-center py-20">
-            <Loader2 size={32} className="animate-spin text-zinc-200 dark:text-zinc-800" />
+            <Loader2 size={32} className="animate-spin text-zinc-200" />
           </div>
         ) : error ? (
-          <div className="p-8 text-center text-red-500 dark:text-red-400">
+          <div className="p-8 text-center text-red-500">
             Failed to load screenshots.
           </div>
         ) : screenshots.length > 0 ? (
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-900">
+          <div className="divide-y divide-zinc-100">
             {screenshots.map((item: Screenshot) => (
               <div
                 key={item.id}
-                className="flex flex-col sm:flex-row items-start justify-between gap-4 px-4 lg:px-8 py-6 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors"
+                className="flex flex-col sm:flex-row items-start justify-between gap-4 px-4 lg:px-8 py-6 hover:bg-zinc-50 transition-colors"
               >
                 <div className="flex flex-col sm:flex-row gap-4 flex-1 w-full">
                   <div
@@ -108,12 +121,12 @@ export default function ScreenshotsPage() {
                       width={32}
                       src={item.filename}
                       alt={item.title}
-                      className="w-full h-full object-cover rounded border border-zinc-200 dark:border-zinc-800"
+                      className="w-full h-full object-cover rounded border border-zinc-200"
                     />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-lg sm:text-xl font-semibold text-black dark:text-white leading-tight wrap-break-words">
+                    <h3 className="text-lg sm:text-xl font-semibold text-black leading-tight wrap-break-words">
                       {item.title}
                     </h3>
                     <div className="flex flex-wrap gap-2 mt-3">
@@ -121,7 +134,7 @@ export default function ScreenshotsPage() {
                         item.tags.split(",").map((tag: string, idx: number) => (
                           <span
                             key={idx}
-                            className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 px-3 py-1 rounded-md text-xs font-medium border border-zinc-200 dark:border-zinc-800"
+                            className="flex items-center gap-1.5 bg-zinc-50 text-zinc-600 px-3 py-1 rounded-lg text-[10px] font-bold border border-zinc-100 group/tag hover:border-[#f06548]/30 hover:bg-[#f06548]/5 transition-all"
                           >
                             {tag.trim()}
                             <button
@@ -129,14 +142,14 @@ export default function ScreenshotsPage() {
                                 e.stopPropagation();
                                 onRemoveTag(item.id, tag.trim());
                               }}
-                              className="p-0.5 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-400 dark:text-zinc-600 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                              className="p-0.5 rounded-full hover:bg-[#f06548]/10 text-zinc-300 hover:text-[#f06548] transition-colors"
                             >
-                              <X size={12} />
+                              <X size={10} />
                             </button>
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-zinc-400 dark:text-zinc-600 italic">
+                        <span className="text-xs text-zinc-400 italic">
                           No tags
                         </span>
                       )}
@@ -147,7 +160,7 @@ export default function ScreenshotsPage() {
                 <div className="flex items-center gap-2 self-end sm:self-start">
                   <button
                     onClick={() => onDelete(item.id)}
-                    className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-md transition-colors"
+                    className="p-2 text-red-500 hover:bg-red-50 rounded-md transition-colors"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -160,13 +173,13 @@ export default function ScreenshotsPage() {
               className="h-10 flex justify-center items-center"
             >
               {isFetchingNextPage && (
-                <Loader2 size={24} className="animate-spin text-zinc-300 dark:text-zinc-700" />
+                <Loader2 size={24} className="animate-spin text-zinc-300" />
               )}
             </div>
           </div>
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-600 p-8 text-center">
-            <ImageIcon size={40} className="mb-4 text-zinc-100 dark:text-zinc-900" />
+          <div className="h-full flex flex-col items-center justify-center text-zinc-400 p-8 text-center">
+            <ImageIcon size={40} className="mb-4 text-zinc-100" />
             <p className="text-sm font-medium">Your library is empty</p>
           </div>
         )}

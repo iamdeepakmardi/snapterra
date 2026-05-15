@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { isProduction } from "@/lib/env";
 
 let pool: Pool;
 
@@ -6,9 +7,10 @@ declare global {
   var pool: Pool | undefined;
 }
 
-if (process.env.NODE_ENV === "production") {
+if (isProduction) {
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
   });
 } else {
   if (!global.pool) {

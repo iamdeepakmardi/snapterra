@@ -12,16 +12,21 @@ export interface Screenshot {
 /**
  * FETCH SCREENSHOTS: Infinite scrolling pagination
  */
-export const useScreenshotsQuery = () => {
+export const useScreenshotsQuery = (search?: string) => {
   return useInfiniteQuery<Screenshot[]>({
-    queryKey: ["screenshots"], // Cache folder for all screenshot pages
+    queryKey: ["screenshots", search],
     queryFn: async ({ pageParam = 1 }) => {
-      const { data } = await api.get(`/screenshots?page=${pageParam}&limit=20`);
+      const { data } = await api.get(`/screenshots`, {
+        params: {
+          page: pageParam,
+          limit: 20,
+          q: search,
+        },
+      });
       return data;
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
-      // If we got a full page (20), assume there's a next page
       return lastPage.length === 20 ? allPages.length + 1 : undefined;
     },
   });

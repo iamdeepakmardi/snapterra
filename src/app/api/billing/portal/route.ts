@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserIdFromRequest } from "@/lib/auth";
 import DodoPayments from "dodopayments";
+import { dodoEnvironment } from "@/lib/env";
 
 export async function GET() {
   try {
@@ -16,7 +17,7 @@ export async function GET() {
 
     const dodo = new DodoPayments({
       bearerToken: apiKey,
-      environment: process.env.NODE_ENV === "production" ? "live_mode" : "test_mode",
+      environment: dodoEnvironment,
     });
 
     // Note: In a real app, you would fetch the dodo_customer_id from your DB.

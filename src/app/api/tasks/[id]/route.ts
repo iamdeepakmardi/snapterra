@@ -1,40 +1,103 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { z } from "zod";
 
-export async function DELETE(
+const taskUpdateSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).optional(),
+  status: z.string().optional(),
+  scheduled_date: z.string().nullable().optional(),
+  completed_at: z.string().nullable().optional(),
+  position: z.number().optional(),
+});
+
+export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
-  }
-
-  const userId = user.id;
   const { id } = await params;
+  const taskId = parseInt(id);
 
   try {
-    const result = await query(
-      "UPDATE tasks SET deleted_at = NOW() WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING *",
-      [id, userId],
-    );
-    if (result.rowCount === 0) {
+    const body = await request.json();
+    console.log("PATCH TASK:", taskId, body);
+    const validatedData = taskUpdateSchema.parse(body);
+
+    const currentTask = await prisma.tasks.findUnique({
+      where: { id: taskId },
+    });
+
+    if (!currentTask || currentTask.user_id !== user.id) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
+
+    const updateData: any = { ...validatedData };
+
+    if (validatedData.scheduled_date !== undefined) {
+      updateData.scheduled_date = validatedData.scheduled_date ? new Date(validatedData.scheduled_date) : null;
+    }
+
+    if (validatedData.completed_at !== undefined) {
+      updateData.completed_at = validatedData.completed_at ? new Date(validatedData.completed_at) : null;
+    }
+
+    // Auto-set/clear completed_at based on status
+    if (validatedData.status === "done" && !currentTask.completed_at && !validatedData.completed_at) {
+      updateData.completed_at = new Date();
+    } else if (validatedData.status && validatedData.status !== "done") {
+      updateData.completed_at = null;
+    }
+
+    const updatedTask = await prisma.tasks.update({
+      where: { id: taskId },
+      data: updateData,
+    });
+
+    return NextResponse.json(updatedTask);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
+    }
+    console.error("Error updating task:", error);
+    return NextResponse.json({ error: "Failed to update task" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const taskId = parseInt(id);
+
+  try {
+    const task = await prisma.tasks.findUnique({
+      where: { id: taskId },
+    });
+
+    if (!task || task.user_id !== user.id) {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+
+    await prisma.tasks.update({
+      where: { id: taskId },
+      data: { deleted_at: new Date() },
+    });
+
     return NextResponse.json({ message: "Task moved to trash" });
   } catch (error) {
     console.error("Error deleting task:", error);
-    return NextResponse.json(
-      { error: "Failed to delete task" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to delete task" }, { status: 500 });
   }
 }

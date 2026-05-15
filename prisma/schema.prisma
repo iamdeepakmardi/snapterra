@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model link_tags {
+  link_id Int
+  tag_id  Int
+  links   links @relation(fields: [link_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tags    tags  @relation(fields: [tag_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([link_id, tag_id])
+}
+
+model links {
+  id         Int         @id @default(autoincrement())
+  user_id    Int?
+  url        String
+  title      String?
+  created_at DateTime?   @default(now()) @db.Timestamp(6)
+  deleted_at DateTime?   @db.Timestamptz(6)
+  link_tags  link_tags[]
+  users      users?      @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model screenshot_tags {
+  screenshot_id Int
+  tag_id        Int
+  screenshots   screenshots @relation(fields: [screenshot_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "screenshot_tags_screenshot_id_foreign")
+  tags          tags        @relation(fields: [tag_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "screenshot_tags_tag_id_foreign")
+
+  @@id([screenshot_id, tag_id])
+}
+
+model screenshots {
+  id              Int               @id @default(autoincrement())
+  user_id         Int?
+  filename        String?
+  title           String?
+  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
+  deleted_at      DateTime?         @db.Timestamptz(6)
+  screenshot_tags screenshot_tags[]
+  users           users?            @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "screenshots_user_id_foreign")
+}
+
+model tags {
+  id              Int               @id @default(autoincrement())
+  name            String?           @unique(map: "tags_name_unique")
+  link_tags       link_tags[]
+  screenshot_tags screenshot_tags[]
+}
+
+model tasks {
+  id             Int       @id @default(autoincrement())
+  user_id        Int?
+  title          String
+  description    String?
+  status         String?   @default("todo")
+  scheduled_date DateTime? @db.Date
+  completed_at   DateTime? @db.Timestamptz(6)
+  position       Int?      @default(0)
+  created_at     DateTime? @default(now()) @db.Timestamp(6)
+  deleted_at     DateTime? @db.Timestamptz(6)
+  users          users?    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model users {
+  id                   Int                 @id @default(autoincrement())
+  email                String              @unique(map: "users_email_unique")
+  password             String
+  is_pro               Boolean?            @default(false)
+  storage_used         BigInt?             @default(0)
+  subscription_id      String?             @db.VarChar(255)
+  dodo_customer_id     String?             @db.VarChar(255)
+  cancel_at_period_end Boolean?            @default(false)
+  links                links[]
+  screenshots          screenshots[]
+  tasks                tasks[]
+}

@@ -13,17 +13,21 @@ export interface LinkItem {
  * FETCH LINKS: Infinite scrolling pagination
  * Fetches data in chunks (pages) of 20.
  */
-export const useLinksQuery = () => {
+export const useLinksQuery = (search?: string) => {
   return useInfiniteQuery<LinkItem[]>({
-    queryKey: ["links"], // Cache folder for all link pages
+    queryKey: ["links", search],
     queryFn: async ({ pageParam = 1 }) => {
-      const { data } = await api.get(`/links?page=${pageParam}&limit=20`);
+      const { data } = await api.get(`/links`, {
+        params: {
+          page: pageParam,
+          limit: 20,
+          q: search,
+        },
+      });
       return data;
     },
     initialPageParam: 1,
-    // Determines how to fetch the next page
     getNextPageParam: (lastPage, allPages) => {
-      // If we got a full page (20), assume there's a next page
       return lastPage.length === 20 ? allPages.length + 1 : undefined;
     },
   });

@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { headers, cookies } from "next/headers";
+import { isProduction } from "@/lib/env";
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -60,7 +61,7 @@ export const setAuthCookie = async (token: string) => {
   const cookieStore = await cookies();
   cookieStore.set("snapterra_token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isProduction,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30, // 30 days

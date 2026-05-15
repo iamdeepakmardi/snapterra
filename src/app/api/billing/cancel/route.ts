@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getUserIdFromRequest } from "@/lib/auth";
 import { query } from "@/lib/db";
 import DodoPayments from "dodopayments";
+import { dodoEnvironment } from "@/lib/env";
 
 export async function POST() {
   try {
@@ -35,7 +36,7 @@ export async function POST() {
     const dodo = new DodoPayments({
       bearerToken: apiKey,
       environment:
-        process.env.NODE_ENV === "production" ? "live_mode" : "test_mode",
+        dodoEnvironment,
     });
 
     // Fallback: If subscriptionId is missing in DB, try to find it via Dodo API

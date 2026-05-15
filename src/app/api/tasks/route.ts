@@ -1,40 +1,101 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 
-const taskSchema = z.object({
-  title: z.string().min(1, "Title is required").max(200, "Title is too long"),
-  description: z.string().max(2000, "Description is too long").optional(),
+const taskCreateSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(2000).optional(),
+  scheduled_date: z.string().nullable().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
-  }
+  const { searchParams } = new URL(request.url);
+  const column = searchParams.get("column");
+  const cursor = searchParams.get("cursor");
+  const dateStr = searchParams.get("date");
 
   const userId = user.id;
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
 
   try {
-    const result = await query(
-      "SELECT * FROM tasks WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC",
-      [userId],
-    );
-    return NextResponse.json(result.rows);
+    if (column === "backlog") {
+      const take = 50;
+      const skip = cursor ? parseInt(cursor) : 0;
+
+      const tasks = await prisma.tasks.findMany({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+          status: { not: "done" },
+          OR: [
+            { scheduled_date: null },
+            { scheduled_date: { gt: today } },
+          ],
+        },
+        orderBy: [
+          { scheduled_date: { sort: "asc", nulls: "first" } as any },
+          { position: "asc" },
+        ],
+        take,
+        skip,
+      });
+
+      return NextResponse.json({
+        tasks,
+        nextCursor: tasks.length === take ? skip + take : null,
+      });
+    }
+
+    if (column === "today") {
+      const tasks = await prisma.tasks.findMany({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+          status: { not: "done" },
+          scheduled_date: { lte: today },
+        },
+        orderBy: [
+          { scheduled_date: "asc" },
+          { position: "asc" },
+        ],
+      });
+
+      return NextResponse.json(tasks);
+    }
+
+    if (column === "done") {
+      const targetDate = dateStr ? new Date(dateStr) : new Date();
+      targetDate.setUTCHours(0, 0, 0, 0);
+      const nextDay = new Date(targetDate);
+      nextDay.setUTCDate(targetDate.getUTCDate() + 1);
+
+      const tasks = await prisma.tasks.findMany({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+          status: "done",
+          completed_at: {
+            gte: targetDate,
+            lt: nextDay,
+          },
+        },
+        orderBy: { completed_at: "desc" },
+      });
+
+      return NextResponse.json(tasks);
+    }
+
+    return NextResponse.json({ error: "Invalid column" }, { status: 400 });
   } catch (error) {
     console.error("Error fetching tasks:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch tasks" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch tasks" }, { status: 500 });
   }
 }
 
@@ -44,36 +105,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
-  }
-
-  const userId = user.id;
-
   try {
     const body = await request.json();
-    const validatedData = taskSchema.parse(body);
+    const validatedData = taskCreateSchema.parse(body);
 
-    const { title, description } = validatedData;
-    const result = await query(
-      "INSERT INTO tasks (user_id, title, description, status) VALUES ($1, $2, $3, 'todo') RETURNING *",
-      [userId, title, description || ""],
-    );
-    return NextResponse.json(result.rows[0], { status: 201 });
+    const task = await prisma.tasks.create({
+      data: {
+        user_id: user.id,
+        title: validatedData.title,
+        description: validatedData.description || "",
+        scheduled_date: validatedData.scheduled_date ? new Date(validatedData.scheduled_date) : null,
+        status: "todo",
+        position: 0,
+      },
+    });
+
+    return NextResponse.json(task, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: error.issues[0].message },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     console.error("Error creating task:", error);
-    return NextResponse.json(
-      { error: "Failed to create task" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to create task" }, { status: 500 });
   }
 }

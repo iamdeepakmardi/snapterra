@@ -54,7 +54,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       </div>
 
       <main className="flex-1 flex flex-col overflow-hidden w-full">
-        <header className="lg:hidden h-16 border-b border-zinc-200 flex items-center justify-between px-4 bg-zinc-50 shrink-0">
+        <header className="lg:hidden h-16 border-b border-zinc-200 flex items-center justify-between px-4 bg-white shrink-0">
           <h1 className="text-xl font-semibold tracking-tight text-black flex items-center gap-2">
             Snapterra
           </h1>

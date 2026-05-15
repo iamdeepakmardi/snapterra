@@ -28,19 +28,31 @@ export async function GET(request: Request) {
   const page = parseInt(searchParams.get("page") || "1");
   const limit = parseInt(searchParams.get("limit") || "20");
   const offset = (page - 1) * limit;
+  const q = searchParams.get("q");
 
   try {
-    const result = await query(
-      `SELECT s.*, STRING_AGG(t.name, ',') as tags 
-       FROM screenshots s
-       LEFT JOIN screenshot_tags st ON s.id = st.screenshot_id
-       LEFT JOIN tags t ON st.tag_id = t.id
-       WHERE s.user_id = $1 AND s.deleted_at IS NULL
-       GROUP BY s.id
-       ORDER BY s.created_at DESC
-       LIMIT $2 OFFSET $3`,
-      [userId, limit, offset],
-    );
+    let sql = `
+      SELECT s.*, STRING_AGG(t.name, ',') as tags 
+      FROM screenshots s
+      LEFT JOIN screenshot_tags st ON s.id = st.screenshot_id
+      LEFT JOIN tags t ON st.tag_id = t.id
+      WHERE s.user_id = $1 AND s.deleted_at IS NULL
+    `;
+    const params: any[] = [userId];
+
+    if (q) {
+      sql += ` AND (s.title ILIKE $${params.length + 1} OR t.name ILIKE $${params.length + 1})`;
+      params.push(`%${q}%`);
+    }
+
+    sql += `
+      GROUP BY s.id
+      ORDER BY s.created_at DESC
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+    `;
+    params.push(limit, offset);
+
+    const result = await query(sql, params);
     return NextResponse.json(result.rows);
   } catch (error) {
     console.error("Error fetching screenshots: ", error);
