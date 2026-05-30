@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import { getUserIdFromRequest } from "@/lib/auth";
-import DodoPayments from "dodopayments";
-import { dodoEnvironment } from "@/lib/env";
 
 export async function GET() {
   try {
@@ -14,11 +12,6 @@ export async function GET() {
     if (!apiKey) {
       return NextResponse.json({ error: "Billing not configured" }, { status: 500 });
     }
-
-    const dodo = new DodoPayments({
-      bearerToken: apiKey,
-      environment: dodoEnvironment,
-    });
 
     // Note: In a real app, you would fetch the dodo_customer_id from your DB.
     // Dodo also allows searching by email or metadata.

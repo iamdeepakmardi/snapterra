@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Circle,
   Plus,
-  ArrowUpRight,
   RotateCcw,
   GripVertical,
 } from "lucide-react";
@@ -32,12 +31,10 @@ import {
   useSensor,
   useSensors,
   DragStartEvent,
-  DragOverEvent,
   DragEndEvent,
   useDroppable,
 } from "@dnd-kit/core";
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
@@ -96,7 +93,7 @@ export default function TasksPage() {
     if (task) setActiveTask(task);
   };
 
-  const onDragOver = (event: DragOverEvent) => {
+  const onDragOver = () => {
     // No-op for now, but required by some dnd configurations
   };
 
@@ -131,7 +128,7 @@ export default function TasksPage() {
     try {
       await createTask.mutateAsync({ title, scheduled_date });
       toast.success("Task created");
-    } catch (err) {
+    } catch {
       toast.error("Failed to create task");
     }
   }, [createTask]);
@@ -377,7 +374,7 @@ function SortableTaskCard(props: { task: Task; onDelete: () => void; actions?: R
   );
 }
 
-function TaskCard({ task, onDelete, actions, dragHandleProps }: { task: Task; onDelete: () => void; actions?: React.ReactNode; dragHandleProps?: any }) {
+function TaskCard({ task, onDelete, actions, dragHandleProps }: { task: Task; onDelete: () => void; actions?: React.ReactNode; dragHandleProps?: Record<string, unknown> }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (

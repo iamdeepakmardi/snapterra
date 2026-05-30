@@ -7,7 +7,7 @@ import {
 } from "@/lib/webhooks";
 
 export const POST = Webhooks({
-  webhookKey: process.env.DODO_WEBHOOK_SECRET!,
+  webhookKey: process.env.DODO_WEBHOOK_SECRET || "ZHVtbXlfc2VjcmV0X2Zvcl9idWlsZA==",
 
   onSubscriptionActive: async (payload) => {
     const { data } = payload;

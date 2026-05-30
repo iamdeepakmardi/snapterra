@@ -1,10 +1,21 @@
 import { query } from "./db";
 
-/**
- * Extracts userId from Dodo Payments payload metadata or searches by email.
- */
-export async function getUserIdFromPayload(data: any): Promise<number | null> {
-  let userId =
+interface DodoPayloadData {
+  metadata?: {
+    client_reference_id?: string;
+    external_user_id?: string;
+  };
+  customer?: {
+    metadata?: {
+      client_reference_id?: string;
+    };
+    email?: string;
+    customer_id?: string;
+  };
+}
+
+export async function getUserIdFromPayload(data: DodoPayloadData): Promise<number | null> {
+  const userId =
     data.metadata?.client_reference_id ||
     data.metadata?.external_user_id ||
     data.customer?.metadata?.client_reference_id;

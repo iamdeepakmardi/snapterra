@@ -1,6 +1,6 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { query, getClient } from "@/lib/db";
+import { getClient } from "@/lib/db";
 import { z } from "zod";
 
 const f = createUploadthing();
@@ -18,7 +18,7 @@ export const ourFileRouter = {
         tags: z.string().optional(),
       }),
     )
-    .middleware(async ({ req, input }) => {
+    .middleware(async ({ input }) => {
       const user = await getAuthenticatedUser();
       if (!user) throw new Error("Unauthorized");
       if (!user.is_pro) throw new Error("Subscription required");

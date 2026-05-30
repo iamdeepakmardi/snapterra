@@ -13,11 +13,21 @@ export interface Task {
   created_at: string;
 }
 
+export interface BacklogPage {
+  tasks: Task[];
+  nextCursor?: number | null;
+}
+
+export interface BacklogInfiniteData {
+  pages: BacklogPage[];
+  pageParams: number[];
+}
+
 export const useTasksColumnQuery = (column: "backlog" | "today" | "done", date?: string) => {
   return useQuery<Task[]>({
     queryKey: ["tasks", column, date],
     queryFn: async () => {
-      const params: any = { column };
+      const params: { column: string; date?: string } = { column };
       if (date) params.date = date;
       const { data } = await api.get("/tasks", { params });
       return data;
@@ -72,8 +82,7 @@ export const useCreateTaskMutation = () => {
           ...(old || []),
         ]);
       } else if (!newTask.scheduled_date) {
-        // Add to backlog
-        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: BacklogInfiniteData | undefined) => {
           if (!old) return old;
           const firstPage = old.pages[0];
           const newPages = [...old.pages];
@@ -117,42 +126,41 @@ export const useUpdateTaskMutation = () => {
       const previousState = queryClient.getQueryCache().findAll({ queryKey: ["tasks"] });
 
       // Find the task across all caches
-      let taskToMove: Task | undefined;
       const todayTasks = queryClient.getQueryData<Task[]>(["tasks", "today"]);
-      const backlogData = queryClient.getQueryData<any>(["tasks", "backlog"]);
+      const backlogData = queryClient.getQueryData<BacklogInfiniteData>(["tasks", "backlog"]);
       
-      taskToMove = todayTasks?.find(t => t.id === variables.id) || 
-                   backlogData?.pages.flatMap((p: any) => p.tasks).find((t: any) => t.id === variables.id);
+      const taskToMove = todayTasks?.find(t => t.id === variables.id) || 
+                   backlogData?.pages.flatMap((p: BacklogPage) => p.tasks).find((t: Task) => t.id === variables.id);
 
       if (taskToMove) {
         const updatedTask = { ...taskToMove, ...variables };
 
         // 1. Remove from all sources
         queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => old?.filter(t => t.id !== variables.id));
-        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: BacklogInfiniteData | undefined) => {
           if (!old) return old;
           return {
             ...old,
-            pages: old.pages.map((p: any) => ({
+            pages: old.pages.map((p: BacklogPage) => ({
               ...p,
-              tasks: p.tasks.filter((t: any) => t.id !== variables.id)
+              tasks: p.tasks.filter((t: Task) => t.id !== variables.id)
             }))
           };
         });
-        queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: any) => 
+        queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: Task[] | undefined) => 
           Array.isArray(old) ? old.filter(t => t.id !== variables.id) : old
         );
 
         // 2. Add to destination
         const todayStr = new Date().toISOString().split("T")[0];
         if (updatedTask.status === "done") {
-          queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: any) => 
+          queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: Task[] | undefined) => 
             Array.isArray(old) ? [updatedTask, ...old] : [updatedTask]
           );
         } else if (updatedTask.scheduled_date && updatedTask.scheduled_date.startsWith(todayStr)) {
           queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => [updatedTask, ...(old || [])]);
         } else {
-          queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+          queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: BacklogInfiniteData | undefined) => {
             if (!old) return old;
             const newPages = [...old.pages];
             newPages[0] = { ...newPages[0], tasks: [updatedTask, ...newPages[0].tasks] };
@@ -163,7 +171,7 @@ export const useUpdateTaskMutation = () => {
 
       return { previousState };
     },
-    onError: (err, variables, context) => {
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
     onSettled: () => {
@@ -182,13 +190,13 @@ export const useDeleteTaskMutation = () => {
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["tasks"] });
       queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => old?.filter((t) => t.id !== id));
-      queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: any) => {
+      queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: BacklogInfiniteData | undefined) => {
         if (!old) return old;
         return {
           ...old,
-          pages: old.pages.map((page: any) => ({
+          pages: old.pages.map((page: BacklogPage) => ({
             ...page,
-            tasks: page.tasks.filter((t: any) => t.id !== id)
+            tasks: page.tasks.filter((t: Task) => t.id !== id)
           }))
         };
       });

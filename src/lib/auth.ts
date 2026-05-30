@@ -14,7 +14,7 @@ export const verifyToken = (token: string) => {
   try {
     const decoded = jwt.verify(token, getSecret()) as { id: number };
     return decoded.id;
-  } catch (error) {
+  } catch {
     return null;
   }
 };

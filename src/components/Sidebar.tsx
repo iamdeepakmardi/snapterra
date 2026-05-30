@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useState, useRef } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
   LogOut,
@@ -89,7 +89,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
         queryClient.invalidateQueries({ queryKey: ["links"] });
         toast.success("Link saved successfully");
         onSuccess();
-      } catch (err) {
+      } catch {
         toast.error("Failed to save link");
       } finally {
         setIsSaving(false);

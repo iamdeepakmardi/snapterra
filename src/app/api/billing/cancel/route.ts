@@ -72,7 +72,7 @@ export async function POST() {
 
           // Look for any subscription that is active, on_hold, or failing
           const activeSub = subscriptions.items?.find(
-            (s: any) =>
+            (s: { status: string; subscription_id: string }) =>
               s.status === "active" ||
               s.status === "on_hold" ||
               s.status === "failed" ||
@@ -127,13 +127,12 @@ export async function POST() {
       console.log(
         `[Cancel Subscription] Successfully marked ${subscriptionId} as cancelled`,
       );
-    } catch (apiError: any) {
+    } catch (apiError: unknown) {
       console.error("[Cancel Subscription] Dodo API Error:", apiError);
+      const apiErrorMessage = apiError instanceof Error ? apiError.message : "Failed to cancel subscription with Dodo Payments";
       return NextResponse.json(
         {
-          error:
-            apiError.message ||
-            "Failed to cancel subscription with Dodo Payments",
+          error: apiErrorMessage,
         },
         { status: 500 },
       );

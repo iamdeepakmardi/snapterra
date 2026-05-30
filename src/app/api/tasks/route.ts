@@ -40,7 +40,7 @@ export async function GET(request: Request) {
           ],
         },
         orderBy: [
-          { scheduled_date: { sort: "asc", nulls: "first" } as any },
+          { scheduled_date: { sort: "asc", nulls: "first" } as unknown as { sort: "asc"; nulls: "first" } },
           { position: "asc" },
         ],
         take,

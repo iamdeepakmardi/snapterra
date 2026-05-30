@@ -27,7 +27,7 @@ export default function SettingsPage() {
         "Subscription cancellation requested. It may take a few moments to update.",
       );
       queryClient.invalidateQueries({ queryKey: ["user"] });
-    } catch (err) {
+    } catch {
       toast.error(
         "Failed to cancel subscription. Please try again or contact support.",
       );

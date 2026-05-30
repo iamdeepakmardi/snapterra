@@ -37,7 +37,19 @@ export async function PATCH(
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
 
-    const updateData: any = { ...validatedData };
+    const updateData: {
+      title?: string;
+      description?: string;
+      status?: string;
+      scheduled_date?: Date | null;
+      completed_at?: Date | null;
+      position?: number;
+    } = {
+      title: validatedData.title,
+      description: validatedData.description,
+      status: validatedData.status,
+      position: validatedData.position,
+    };
 
     if (validatedData.scheduled_date !== undefined) {
       updateData.scheduled_date = validatedData.scheduled_date ? new Date(validatedData.scheduled_date) : null;

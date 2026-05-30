@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       LEFT JOIN tags t ON st.tag_id = t.id
       WHERE s.user_id = $1 AND s.deleted_at IS NULL
     `;
-    const params: any[] = [userId];
+    const params: unknown[] = [userId];
 
     if (q) {
       sql += ` AND (s.title ILIKE $${params.length + 1} OR t.name ILIKE $${params.length + 1})`;
