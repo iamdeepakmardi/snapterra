@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "1ifl6xx8vx.ufs.sh",
+        hostname: "**.ufs.sh",
+      },
+      {
+        protocol: "https",
+        hostname: "**.uploadthing.com",
       },
     ],
   },
