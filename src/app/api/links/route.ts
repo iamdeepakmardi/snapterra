@@ -41,7 +41,12 @@ export async function GET(request: Request) {
     const params: unknown[] = [userId];
 
     if (q) {
-      sql += ` AND (l.title ILIKE $${params.length + 1} OR l.url ILIKE $${params.length + 1} OR t.name ILIKE $${params.length + 1})`;
+      sql += ` AND (l.title ILIKE $${params.length + 1} OR l.url ILIKE $${params.length + 1} OR l.id IN (
+        SELECT lt_sub.link_id 
+        FROM link_tags lt_sub 
+        JOIN tags t_sub ON lt_sub.tag_id = t_sub.id 
+        WHERE t_sub.name ILIKE $${params.length + 1}
+      ))`;
       params.push(`%${q}%`);
     }
 
