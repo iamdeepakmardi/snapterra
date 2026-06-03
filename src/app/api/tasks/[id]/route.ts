@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 
 const taskUpdateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -37,14 +38,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
 
-    const updateData: {
-      title?: string;
-      description?: string;
-      status?: string;
-      scheduled_date?: Date | null;
-      completed_at?: Date | null;
-      position?: number;
-    } = {
+    const updateData: Prisma.tasksUpdateInput = {
       title: validatedData.title,
       description: validatedData.description,
       status: validatedData.status,
