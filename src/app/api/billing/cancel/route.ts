@@ -127,12 +127,18 @@ export async function POST() {
       console.log(
         `[Cancel Subscription] Successfully marked ${subscriptionId} as cancelled`,
       );
+
+      // Immediately sync the status in local database
+      await query(
+        "UPDATE users SET cancel_at_period_end = true WHERE id = $1",
+        [userId]
+      );
     } catch (apiError: unknown) {
       console.error("[Cancel Subscription] Dodo API Error:", apiError);
-      const apiErrorMessage = apiError instanceof Error ? apiError.message : "Failed to cancel subscription with Dodo Payments";
+      const errorMessage = apiError instanceof Error ? apiError.message : "Failed to cancel subscription with Dodo Payments";
       return NextResponse.json(
         {
-          error: apiErrorMessage,
+          error: errorMessage,
         },
         { status: 500 },
       );
