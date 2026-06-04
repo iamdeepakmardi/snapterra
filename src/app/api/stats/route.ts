@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 
+interface RecentActivity {
+  type: "link" | "screenshot";
+  title: string;
+  created_at: string;
+  description: string;
+}
+
 export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -47,7 +54,10 @@ export async function GET() {
       [userId],
     );
 
-    const activity = [...recentLinks.rows, ...recentScreenshots.rows]
+    const activity = [
+      ...(recentLinks.rows as RecentActivity[]),
+      ...(recentScreenshots.rows as RecentActivity[]),
+    ]
       .sort(
         (a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
