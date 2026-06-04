@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 
 const taskCreateSchema = z.object({
   title: z.string().min(1).max(200),
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
           ],
         },
         orderBy: [
-          { scheduled_date: { sort: "asc", nulls: "first" } as unknown as { sort: "asc"; nulls: "first" } },
+          { scheduled_date: { sort: "asc", nulls: "first" } as Prisma.SortOrderInput },
           { position: "asc" },
         ],
         take,
