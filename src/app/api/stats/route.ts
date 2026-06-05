@@ -25,34 +25,34 @@ export async function GET() {
   const userId = user.id;
 
   try {
-    // 1. Get task counts (excluding deleted)
-    const taskResult = await query(
-      "SELECT status, COUNT(*) as count FROM tasks WHERE user_id = $1 AND deleted_at IS NULL GROUP BY status",
-      [userId],
-    );
+    const result = await Promise.all([
+      query(
+        "SELECT status, COUNT(*) as count FROM tasks WHERE user_id = $1 AND deleted_at IS NULL GROUP BY status",
+        [userId],
+      ),
+      query(
+        "SELECT COUNT(*) as count FROM links WHERE user_id = $1 AND deleted_at IS NULL",
+        [userId],
+      ),
+      query(
+        "SELECT COUNT(*) as count FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL",
+        [userId],
+      ),
+      query(
+        "SELECT 'link' as type, title, created_at, url as description FROM links WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
+        [userId],
+      ),
+      query(
+        "SELECT 'screenshot' as type, title, created_at, filename as description FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
+        [userId],
+      ),
+    ]);
 
-    // 2. Get link count (excluding deleted)
-    const linkResult = await query(
-      "SELECT COUNT(*) as count FROM links WHERE user_id = $1 AND deleted_at IS NULL",
-      [userId],
-    );
-
-    // 3. Get screenshot count (excluding deleted)
-    const screenshotResult = await query(
-      "SELECT COUNT(*) as count FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL",
-      [userId],
-    );
-
-    // 4. Get recent activity (excluding deleted)
-    const recentLinks = await query(
-      "SELECT 'link' as type, title, created_at, url as description FROM links WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
-      [userId],
-    );
-
-    const recentScreenshots = await query(
-      "SELECT 'screenshot' as type, title, created_at, filename as description FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
-      [userId],
-    );
+    const taskResult = result[0];
+    const linkResult = result[1];
+    const screenshotResult = result[2];
+    const recentLinks = result[3];
+    const recentScreenshots = result[4];
 
     const activity = [
       ...(recentLinks.rows as RecentActivity[]),
@@ -65,7 +65,10 @@ export async function GET() {
       .slice(0, 5);
 
     return NextResponse.json({
-      tasks: taskResult.rows,
+      tasks: taskResult.rows.map((row) => ({
+        status: row.status,
+        count: parseInt(row.count || "0"),
+      })),
       linksCount: parseInt(linkResult.rows[0]?.count || "0"),
       screenshotsCount: parseInt(screenshotResult.rows[0]?.count || "0"),
       activity,
