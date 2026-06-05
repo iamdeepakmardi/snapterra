@@ -8,6 +8,7 @@ import {
   useRemoveScreenshotTagMutation,
   Screenshot,
 } from "@/hooks/useScreenshots";
+import useDebounce from "@/hooks/useDebounce";
 import ImageModal from "@/components/ImageModal";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 export default function ScreenshotsPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500)
   const observerTarget = useRef<HTMLDivElement>(null);
   const deleteMutation = useDeleteScreenshotMutation();
   const removeTagMutation = useRemoveScreenshotTagMutation();
@@ -26,7 +28,7 @@ export default function ScreenshotsPage() {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
-  } = useScreenshotsQuery(search);
+  } = useScreenshotsQuery(debouncedSearch);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {

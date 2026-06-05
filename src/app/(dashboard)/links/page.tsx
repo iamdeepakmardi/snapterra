@@ -16,10 +16,12 @@ import {
   useRemoveLinkTagMutation,
   LinkItem,
 } from "@/hooks/useLinks";
+import useDebounce from "@/hooks/useDebounce";
 import { toast } from "sonner";
 
 export default function LinksPage() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500);
   const observerTarget = useRef<HTMLDivElement>(null);
   const deleteMutation = useDeleteLinkMutation();
   const removeTagMutation = useRemoveLinkTagMutation();
@@ -31,7 +33,7 @@ export default function LinksPage() {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
-  } = useLinksQuery(search);
+  } = useLinksQuery(debouncedSearch);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
