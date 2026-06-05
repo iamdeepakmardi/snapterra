@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ProfileSection } from "@/components/settings/ProfileSection";
 import { SubscriptionSection } from "@/components/settings/SubscriptionSection";
 import { StorageSection } from "@/components/settings/StorageSection";
+import { StatsSection } from "@/components/settings/StatsSection";
 
 export default function SettingsPage() {
   const { data: user } = useUserQuery();
@@ -66,7 +67,10 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <ProfileSection user={user} />
-          <SubscriptionSection user={user} onCancel={handleCancelSubscription} />
+          <SubscriptionSection
+            user={user}
+            onCancel={handleCancelSubscription}
+          />
         </div>
 
         <StorageSection
@@ -76,6 +80,8 @@ export default function SettingsPage() {
           storageLimit={storageLimit}
           formatSize={formatSize}
         />
+
+        <StatsSection />
       </div>
     </div>
   );
