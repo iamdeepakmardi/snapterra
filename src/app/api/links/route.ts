@@ -103,6 +103,56 @@ export async function POST(request: Request) {
         .map((t: string) => t.trim().toLowerCase())
         .filter(Boolean);
 
+      if (tagList.length > 0) {
+        // Get all existing tags
+        const existingTagsRes = await client.query(
+          "SELECT id, name FROM tags WHERE name = ANY($1)",
+          [tagList],
+        );
+        const existingTagsMap = new Map(
+          existingTagsRes.rows.map((r) => [r.name, r.id]),
+        );
+        // console.log("existingTagsRes:", existingTagsRes);
+        // console.log("existingTagsMap:", existingTagsMap);
+
+        // Filter missing tags
+        const missingTags = tagList.filter((t) => !existingTagsMap.has(t));
+
+        // Insert missing tags and merge
+        if (missingTags.length > 0) {
+          const placeholders = missingTags
+            .map((_, i) => `$${i + 1}`)
+            .join("), (");
+          const newTagsRes = await client.query(
+            `INSERT INTO tags (name) VALUES (${placeholders}) RETURNING id, name`,
+            missingTags,
+          );
+          newTagsRes.rows.forEach((r) => existingTagsMap.set(r.name, r.id));
+        }
+
+        // Map back to get all tag IDs
+        const tagIds = tagList
+          .map((t) => existingTagsMap.get(t))
+          .filter(Boolean) as number[];
+
+        // Post bulk relation mappings
+        if (tagIds.length > 0) {
+          const params: number[] = [linkId];
+          const valuesSQL = tagIds
+            .map((tagId, index) => {
+              params.push(tagId);
+              return `($1, $${index + 2})`;
+            })
+            .join(", ");
+
+          await client.query(
+            `INSERT INTO link_tags (link_id, tag_id) VALUES ${valuesSQL} ON CONFLICT DO NOTHING`,
+            params,
+          );
+        }
+      }
+
+      /* OLD SEQUENTIAL INGESTION (N+1 Queries) - kept for reference
       for (const tagName of tagList) {
         const tagRes = await client.query(
           "SELECT id FROM tags WHERE name = $1",
@@ -125,6 +175,7 @@ export async function POST(request: Request) {
           [linkId, tagId],
         );
       }
+      */
     }
 
     await client.query("COMMIT");
