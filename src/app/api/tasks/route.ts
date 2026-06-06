@@ -41,8 +41,8 @@ export async function GET(request: Request) {
           ],
         },
         orderBy: [
-          { scheduled_date: { sort: "asc", nulls: "first" } as Prisma.SortOrderInput },
           { position: "asc" },
+          { scheduled_date: { sort: "asc", nulls: "first" } as Prisma.SortOrderInput },
         ],
         take,
         skip,
@@ -63,8 +63,8 @@ export async function GET(request: Request) {
           scheduled_date: { lte: today },
         },
         orderBy: [
-          { scheduled_date: "asc" },
           { position: "asc" },
+          { scheduled_date: "asc" },
         ],
       });
 

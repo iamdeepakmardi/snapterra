@@ -1,25 +1,31 @@
 import type { Knex } from "knex";
 import dotenv from "dotenv";
 
-dotenv.config({ path: ".env.local" });
+dotenv.config();
+console.log("DATABASE_URL in knexfile:", process.env.DATABASE_URL);
 
-const config: { [key: string]: Knex.Config } = {
-  development: {
-    client: "postgresql",
-    connection: process.env.DATABASE_URL,
-    migrations: {
-      directory: "./src/db/migrations",
-      extension: "ts",
-    },
+export const development: Knex.Config = {
+  client: "postgresql",
+  connection: process.env.DATABASE_URL,
+  migrations: {
+    directory: "./src/db/migrations",
+    extension: "ts",
   },
-  production: {
-    client: "postgresql",
-    connection: process.env.DATABASE_URL,
-    migrations: {
-      directory: "./src/db/migrations",
-      extension: "ts",
-    },
+};
+
+export const production: Knex.Config = {
+  client: "postgresql",
+  connection: process.env.DATABASE_URL,
+  migrations: {
+    directory: "./src/db/migrations",
+    extension: "ts",
   },
+};
+
+const config = {
+  development,
+  production,
+  test_mode: development,
 };
 
 export default config;

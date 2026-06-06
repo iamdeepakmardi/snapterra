@@ -206,3 +206,62 @@ export const useDeleteTaskMutation = () => {
     },
   });
 };
+
+export const useReorderTasksMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      ids,
+    }: {
+      column: "backlog" | "today" | "done";
+      ids: number[];
+    }) => {
+      const { data } = await api.patch("/tasks/reorder", { ids });
+      return data;
+    },
+    onMutate: async ({ column, ids }) => {
+      await queryClient.cancelQueries({ queryKey: ["tasks"] });
+      const previousState = queryClient.getQueryCache().findAll({ queryKey: ["tasks"] });
+
+      if (column === "today") {
+        queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => {
+          if (!old) return [];
+          const taskMap = new Map(old.map((t) => [t.id, t]));
+          return ids.map((id) => taskMap.get(id)).filter(Boolean) as Task[];
+        });
+      } else if (column === "done") {
+        queryClient.setQueriesData({ queryKey: ["tasks", "done"] }, (old: Task[] | undefined) => {
+          if (!old) return [];
+          const taskMap = new Map(old.map((t) => [t.id, t]));
+          return ids.map((id) => taskMap.get(id)).filter(Boolean) as Task[];
+        });
+      } else if (column === "backlog") {
+        queryClient.setQueriesData({ queryKey: ["tasks", "backlog"] }, (old: BacklogInfiniteData | undefined) => {
+          if (!old) return old;
+          const allBacklog = old.pages.flatMap((p) => p.tasks);
+          const taskMap = new Map(allBacklog.map((t) => [t.id, t]));
+          const reordered = ids.map((id) => taskMap.get(id)).filter(Boolean) as Task[];
+
+          let taskIndex = 0;
+          const newPages = old.pages.map((page) => {
+            const pageTasks = reordered.slice(taskIndex, taskIndex + page.tasks.length);
+            taskIndex += page.tasks.length;
+            return { ...page, tasks: pageTasks };
+          });
+
+          return { ...old, pages: newPages };
+        });
+      }
+
+      return { previousState };
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    },
+  });
+};
+

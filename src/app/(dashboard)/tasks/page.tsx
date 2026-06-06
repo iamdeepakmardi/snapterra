@@ -19,6 +19,7 @@ import {
   useCreateTaskMutation,
   useUpdateTaskMutation,
   useDeleteTaskMutation,
+  useReorderTasksMutation,
   Task,
 } from "@/hooks/useTasks";
 import { toast } from "sonner";
@@ -39,6 +40,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
   useSortable,
+  arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
@@ -56,6 +58,7 @@ export default function TasksPage() {
   const createTask = useCreateTaskMutation();
   const updateTask = useUpdateTaskMutation();
   const deleteTask = useDeleteTaskMutation();
+  const reorderTasks = useReorderTasksMutation();
 
   const backlogTasks = useMemo(() => 
     backlogQuery.data?.pages.flatMap(page => page.tasks) || []
@@ -109,18 +112,36 @@ export default function TasksPage() {
     const activeContainer = findContainer(activeId);
     const overContainer = findContainer(overId);
 
-    if (!activeContainer || !overContainer || activeContainer === overContainer) return;
+    if (!activeContainer || !overContainer) return;
+
+    if (activeContainer === overContainer) {
+      // Handle reordering within the same column
+      let tasksList: Task[] = [];
+      if (activeContainer === "backlog") tasksList = backlogTasks;
+      else if (activeContainer === "today") tasksList = todayTasks;
+      else if (activeContainer === "done") tasksList = doneTasks;
+
+      const oldIndex = tasksList.findIndex(t => t.id === activeId);
+      const newIndex = tasksList.findIndex(t => t.id === overId);
+
+      if (oldIndex !== newIndex && oldIndex !== -1 && newIndex !== -1) {
+        const reorderedTasks = arrayMove(tasksList, oldIndex, newIndex);
+        const orderedIds = reorderedTasks.map(t => t.id);
+        reorderTasks.mutate({ column: activeContainer, ids: orderedIds });
+      }
+      return;
+    }
 
     const task = allTasks.find(t => t.id === activeId);
     if (!task) return;
 
     if (overContainer === "today") {
       const today = new Date().toISOString().split("T")[0];
-      updateTask.mutate({ id: task.id, scheduled_date: today, status: "todo" });
+      updateTask.mutate({ id: task.id, scheduled_date: today, status: "todo", position: 0 });
     } else if (overContainer === "backlog") {
-      updateTask.mutate({ id: task.id, scheduled_date: null, status: "todo" });
+      updateTask.mutate({ id: task.id, scheduled_date: null, status: "todo", position: 0 });
     } else if (overContainer === "done") {
-      updateTask.mutate({ id: task.id, status: "done" });
+      updateTask.mutate({ id: task.id, status: "done", position: 0 });
     }
   };
 

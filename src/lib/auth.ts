@@ -46,7 +46,7 @@ export const getAuthenticatedUser = async () => {
 
   const { query } = await import("./db");
   const result = await query(
-    "SELECT id, email, is_pro, subscription_id FROM users WHERE id = $1",
+    "SELECT id, email, is_pro, subscription_id, storage_used FROM users WHERE id = $1",
     [userId],
   );
 

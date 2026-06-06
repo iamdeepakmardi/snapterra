@@ -40,6 +40,8 @@ model screenshots {
   user_id         Int?
   filename        String?
   title           String?
+  size            BigInt?           @default(0)
+  file_key        String?
   created_at      DateTime?         @default(now()) @db.Timestamptz(6)
   deleted_at      DateTime?         @db.Timestamptz(6)
   screenshot_tags screenshot_tags[]
