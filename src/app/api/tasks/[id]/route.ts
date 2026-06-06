@@ -27,7 +27,6 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    console.log("PATCH TASK:", taskId, body);
     const validatedData = taskUpdateSchema.parse(body);
 
     const currentTask = await prisma.tasks.findUnique({

@@ -144,30 +144,6 @@ export async function POST(request: Request) {
         }
       }
 
-      /* OLD SEQUENTIAL INGESTION (N+1 Queries) - kept for reference
-      for (const tagName of tagList) {
-        const tagRes = await client.query(
-          "SELECT id FROM tags WHERE name = $1",
-          [tagName],
-        );
-        let tagId;
-
-        if (tagRes.rowCount === 0) {
-          const newTagRes = await client.query(
-            "INSERT INTO tags (name) VALUES ($1) RETURNING id",
-            [tagName],
-          );
-          tagId = newTagRes.rows[0].id;
-        } else {
-          tagId = tagRes.rows[0].id;
-        }
-
-        await client.query(
-          "INSERT INTO link_tags (link_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-          [linkId, tagId],
-        );
-      }
-      */
     }
 
     await client.query("COMMIT");

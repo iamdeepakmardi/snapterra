@@ -14,6 +14,18 @@ export async function DELETE(
   const { id, tagName } = await params;
 
   try {
+    // Verify screenshot ownership
+    const screenshotRes = await query(
+      "SELECT id FROM screenshots WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
+      [id, userId]
+    );
+    if (screenshotRes.rowCount === 0) {
+      return NextResponse.json(
+        { error: "Screenshot not found or unauthorized" },
+        { status: 404 }
+      );
+    }
+
     const tagRes = await query("SELECT id FROM tags WHERE name = $1", [tagName]);
     if (tagRes.rowCount === 0) {
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });

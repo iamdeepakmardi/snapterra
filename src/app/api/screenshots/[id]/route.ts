@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query, getClient } from "@/lib/db";
+import { getClient } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function DELETE(

@@ -98,35 +98,8 @@ export const ourFileRouter = {
               );
             }
           }
-
-          /* OLD SEQUENTIAL INGESTION (N+1 Queries) - kept for reference
-          for (const tagName of tagList) {
-            const tagRes = await client.query(
-              "SELECT id FROM tags WHERE name = $1",
-              [tagName],
-            );
-            let tagId;
-
-            if (tagRes.rowCount === 0) {
-              const newTagRes = await client.query(
-                "INSERT INTO tags (name) VALUES ($1) RETURNING id",
-                [tagName],
-              );
-              tagId = newTagRes.rows[0].id;
-            } else {
-              tagId = tagRes.rows[0].id;
-            }
-
-            await client.query(
-              "INSERT INTO screenshot_tags (screenshot_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-              [screenshotId, tagId],
-            );
-          }
-          */
         }
-
         await client.query("COMMIT");
-        console.log("DATABASE SUCCESS: Saved row ID:", screenshotId);
       } catch (error) {
         await client.query("ROLLBACK");
         console.error("DATABASE ERROR in onUploadComplete:", error);
