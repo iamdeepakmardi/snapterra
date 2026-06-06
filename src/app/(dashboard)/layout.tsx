@@ -5,19 +5,18 @@ import Sidebar from "@/components/Sidebar";
 import { Menu, Loader2 } from "lucide-react";
 import QueryProvider from "@/components/providers/QueryProvider";
 import { useUserQuery } from "@/hooks/useUser";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { data: user, isLoading } = useUserQuery();
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
-    if (!isLoading && user && !user.is_pro && pathname !== "/settings") {
+    if (!isLoading && user && !user.is_pro) {
       router.push("/upgrade");
     }
-  }, [user, isLoading, router, pathname]);
+  }, [user, isLoading, router]);
 
   if (isLoading) {
     return (
