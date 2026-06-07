@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import api from "@/lib/axios";
 
 export interface LinkItem {
@@ -55,7 +59,13 @@ export const useDeleteLinkMutation = () => {
 export const useRemoveLinkTagMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ linkId, tagName }: { linkId: number; tagName: string }) => {
+    mutationFn: async ({
+      linkId,
+      tagName,
+    }: {
+      linkId: number;
+      tagName: string;
+    }) => {
       await api.delete(`/links/${linkId}/tags/${tagName}`);
     },
     onSuccess: () => {

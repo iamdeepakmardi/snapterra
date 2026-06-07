@@ -47,15 +47,21 @@ export function StatsSection() {
             <div className="p-4 bg-zinc-50 rounded-full border border-zinc-100 mb-2">
               <LayoutGrid size={24} className="text-zinc-400" />
             </div>
-            <h3 className="text-lg font-bold text-black">Unlock Library Statistics</h3>
+            <h3 className="text-lg font-bold text-black">
+              Unlock Library Statistics
+            </h3>
             <p className="text-zinc-500 text-xs max-w-sm mt-1 leading-relaxed">
-              Get visual insights of your saved links, tasks, screenshots count and chronological recent activity updates by upgrading to Pro.
+              Get visual insights of your saved links, tasks, screenshots count
+              and chronological recent activity updates by upgrading to Pro.
             </p>
           </div>
           {/* Faked blurred content underneath */}
           <div className="grid grid-cols-3 gap-4 opacity-10 select-none pointer-events-none w-full">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-zinc-50 p-4 rounded-xl border border-zinc-100">
+              <div
+                key={i}
+                className="bg-zinc-50 p-4 rounded-xl border border-zinc-100"
+              >
                 <div className="h-3 w-16 bg-zinc-200 rounded" />
                 <div className="h-8 w-10 bg-zinc-200 rounded mt-2" />
               </div>
@@ -91,7 +97,10 @@ export function StatsSection() {
         {isLoading ? (
           <div className="grid grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-zinc-50 p-4 rounded-xl border border-zinc-100 animate-pulse">
+              <div
+                key={i}
+                className="bg-zinc-50 p-4 rounded-xl border border-zinc-100 animate-pulse"
+              >
                 <div className="h-3 w-16 bg-zinc-200 rounded" />
                 <div className="h-8 w-10 bg-zinc-200 rounded mt-2" />
               </div>
@@ -140,7 +149,10 @@ export function StatsSection() {
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-3 py-3 animate-pulse">
+                <div
+                  key={i}
+                  className="flex items-center gap-3 py-3 animate-pulse"
+                >
                   <div className="w-8 h-8 rounded-lg bg-zinc-200" />
                   <div className="flex-1 space-y-2">
                     <div className="h-3 w-1/3 bg-zinc-200 rounded" />
@@ -154,7 +166,9 @@ export function StatsSection() {
               {data.activity.map((activity, index) => {
                 const isLink = activity.type === "link";
                 const Icon = isLink ? Link2 : Camera;
-                const formattedDate = new Date(activity.created_at).toLocaleDateString(undefined, {
+                const formattedDate = new Date(
+                  activity.created_at,
+                ).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
                   hour: "2-digit",
@@ -180,7 +194,8 @@ export function StatsSection() {
                         </span>
                       </div>
                       <h4 className="text-sm font-bold text-black truncate mt-0.5">
-                        {activity.title || (isLink ? "Untitled Link" : "Untitled Screenshot")}
+                        {activity.title ||
+                          (isLink ? "Untitled Link" : "Untitled Screenshot")}
                       </h4>
                       <p className="text-xs text-zinc-500 font-medium truncate mt-0.5 max-w-xl">
                         {activity.description}
@@ -192,7 +207,9 @@ export function StatsSection() {
             </div>
           ) : (
             <div className="text-center py-6 bg-zinc-50 rounded-xl border border-zinc-100/50">
-              <p className="text-sm text-zinc-400 font-medium">No recent activity found.</p>
+              <p className="text-sm text-zinc-400 font-medium">
+                No recent activity found.
+              </p>
             </div>
           )}
         </div>

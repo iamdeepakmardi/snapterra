@@ -3,13 +3,7 @@
 import { useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  LogOut,
-  Loader2,
-  LayoutGrid,
-  X,
-  User as UserIcon,
-} from "lucide-react";
+import { LogOut, Loader2, LayoutGrid, X, User as UserIcon } from "lucide-react";
 import { useUploadThing } from "@/lib/uploadthing";
 import api from "@/lib/axios";
 import { useCreateTaskMutation } from "@/hooks/useTasks";
@@ -97,10 +91,10 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
     } else {
       if (!title) return;
       createTaskMutation.mutate(
-        { 
-          title, 
-          description, 
-          scheduled_date: scheduledDate || null 
+        {
+          title,
+          description,
+          scheduled_date: scheduledDate || null,
         },
         {
           onSuccess: () => {
@@ -135,7 +129,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <SidebarNav pathname={pathname} onClose={onClose} />
-        
+
         <SidebarForms
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -178,7 +172,12 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
               : "text-zinc-500 hover:bg-zinc-50 hover:text-black"
           }`}
         >
-          <UserIcon size={18} className={pathname === "/settings" ? "text-[#f06548]" : "text-zinc-400"} />
+          <UserIcon
+            size={18}
+            className={
+              pathname === "/settings" ? "text-[#f06548]" : "text-zinc-400"
+            }
+          />
           <span>Account Settings</span>
         </Link>
         <button

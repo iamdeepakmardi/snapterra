@@ -64,7 +64,8 @@ export default function UpgradePage() {
             Level Up Your Workflow
           </h1>
           <p className="text-zinc-500 text-lg">
-            Get 10GB of premium storage and unlimited features with Snapterra Pro.
+            Get 10GB of premium storage and unlimited features with Snapterra
+            Pro.
           </p>
         </div>
 
@@ -152,4 +153,3 @@ export default function UpgradePage() {
     </div>
   );
 }
-

@@ -35,14 +35,16 @@ export async function GET(request: Request) {
           user_id: userId,
           deleted_at: null,
           status: { not: "done" },
-          OR: [
-            { scheduled_date: null },
-            { scheduled_date: { gt: today } },
-          ],
+          OR: [{ scheduled_date: null }, { scheduled_date: { gt: today } }],
         },
         orderBy: [
           { position: "asc" },
-          { scheduled_date: { sort: "asc", nulls: "first" } as Prisma.SortOrderInput },
+          {
+            scheduled_date: {
+              sort: "asc",
+              nulls: "first",
+            } as Prisma.SortOrderInput,
+          },
         ],
         take,
         skip,
@@ -62,10 +64,7 @@ export async function GET(request: Request) {
           status: { not: "done" },
           scheduled_date: { lte: today },
         },
-        orderBy: [
-          { position: "asc" },
-          { scheduled_date: "asc" },
-        ],
+        orderBy: [{ position: "asc" }, { scheduled_date: "asc" }],
       });
 
       return NextResponse.json(tasks);
@@ -96,7 +95,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Invalid column" }, { status: 400 });
   } catch (error) {
     console.error("Error fetching tasks:", error);
-    return NextResponse.json({ error: "Failed to fetch tasks" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch tasks" },
+      { status: 500 },
+    );
   }
 }
 
@@ -115,7 +117,9 @@ export async function POST(request: Request) {
         user_id: user.id,
         title: validatedData.title,
         description: validatedData.description || "",
-        scheduled_date: validatedData.scheduled_date ? new Date(validatedData.scheduled_date) : null,
+        scheduled_date: validatedData.scheduled_date
+          ? new Date(validatedData.scheduled_date)
+          : null,
         status: "todo",
         position: 0,
       },
@@ -124,9 +128,15 @@ export async function POST(request: Request) {
     return NextResponse.json(task, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
+      return NextResponse.json(
+        { error: error.issues[0].message },
+        { status: 400 },
+      );
     }
     console.error("Error creating task:", error);
-    return NextResponse.json({ error: "Failed to create task" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create task" },
+      { status: 500 },
+    );
   }
 }

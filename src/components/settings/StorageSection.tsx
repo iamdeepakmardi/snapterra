@@ -33,8 +33,7 @@ export function StorageSection({
               {storagePercent}% used
             </p>
             <p className="text-sm text-zinc-500 font-medium">
-              {formatSize(storageUsed)} of {formatSize(storageLimit)}{" "}
-              utilized
+              {formatSize(storageUsed)} of {formatSize(storageLimit)} utilized
             </p>
           </div>
           {!user?.is_pro && (
@@ -59,10 +58,7 @@ export function StorageSection({
         </div>
 
         <div className="flex items-start gap-4 p-5 bg-zinc-50/50 rounded-xl border border-zinc-100">
-          <ShieldCheck
-            size={20}
-            className="text-[#f06548] mt-0.5 shrink-0"
-          />
+          <ShieldCheck size={20} className="text-[#f06548] mt-0.5 shrink-0" />
           <div className="space-y-1">
             <p className="text-[10px] font-bold text-black uppercase tracking-widest">
               Storage Policy

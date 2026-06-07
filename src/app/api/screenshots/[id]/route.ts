@@ -27,7 +27,7 @@ export async function DELETE(
 
     const screenshotRes = await client.query(
       "SELECT size, file_key FROM screenshots WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE",
-      [id, userId]
+      [id, userId],
     );
 
     if (screenshotRes.rowCount === 0) {
@@ -42,13 +42,13 @@ export async function DELETE(
 
     await client.query(
       "UPDATE screenshots SET deleted_at = NOW() WHERE id = $1 AND user_id = $2",
-      [id, userId]
+      [id, userId],
     );
 
     if (size) {
       await client.query(
         "UPDATE users SET storage_used = GREATEST(0, COALESCE(storage_used, 0) - $1) WHERE id = $2",
-        [size, userId]
+        [size, userId],
       );
     }
 

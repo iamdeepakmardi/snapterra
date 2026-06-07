@@ -31,8 +31,9 @@ export default function Hero() {
           transition={{ delay: 0.2 }}
           className="text-lg text-zinc-500 max-w-2xl mx-auto leading-relaxed"
         >
-          Eliminate &quot;tab fatigue&quot; and context switching. Manage screenshots,
-          bookmarks, and tasks in one high-performance, cohesive interface.
+          Eliminate &quot;tab fatigue&quot; and context switching. Manage
+          screenshots, bookmarks, and tasks in one high-performance, cohesive
+          interface.
         </motion.p>
 
         <motion.div

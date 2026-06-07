@@ -16,7 +16,7 @@ import { toast } from "sonner";
 export default function ScreenshotsPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 500)
+  const debouncedSearch = useDebounce(search, 500);
   const observerTarget = useRef<HTMLDivElement>(null);
   const deleteMutation = useDeleteScreenshotMutation();
   const removeTagMutation = useRemoveScreenshotTagMutation();
@@ -68,7 +68,7 @@ export default function ScreenshotsPage() {
       {
         onSuccess: () => toast.success(`Removed tag: ${tagName}`),
         onError: () => toast.error("Failed to remove tag"),
-      }
+      },
     );
   };
 
@@ -82,7 +82,10 @@ export default function ScreenshotsPage() {
             Screenshots
           </h2>
           <div className="relative max-w-md w-full hidden sm:block">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+              size={16}
+            />
             <input
               type="text"
               placeholder="Search screenshots by title or tags..."

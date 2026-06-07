@@ -7,7 +7,10 @@ interface SubscriptionSectionProps {
   onCancel: () => Promise<void>;
 }
 
-export function SubscriptionSection({ user, onCancel }: SubscriptionSectionProps) {
+export function SubscriptionSection({
+  user,
+  onCancel,
+}: SubscriptionSectionProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
@@ -18,7 +21,9 @@ export function SubscriptionSection({ user, onCancel }: SubscriptionSectionProps
       </div>
       <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm flex flex-col justify-between min-h-[160px] hover:shadow-md transition-shadow">
         <div>
-          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1">Current Plan</p>
+          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1">
+            Current Plan
+          </p>
           <div className="flex items-center gap-2">
             <h3 className="text-3xl font-black text-black">
               {user?.is_pro ? "$6.9/mo" : "Free"}

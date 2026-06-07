@@ -2,6 +2,7 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { getClient } from "@/lib/db";
 import { z } from "zod";
+import { associateTagsWithEntity } from "@/lib/tags";
 
 const f = createUploadthing();
 
@@ -26,7 +27,9 @@ export const ourFileRouter = {
       const limit = user.is_pro ? 10 * 1024 * 1024 * 1024 : 100 * 1024 * 1024;
       const storageUsed = Number(user.storage_used || 0);
       if (storageUsed >= limit) {
-        throw new Error("Storage limit exceeded. Please delete old screenshots to free up space.");
+        throw new Error(
+          "Storage limit exceeded. Please delete old screenshots to free up space.",
+        );
       }
 
       return {
@@ -49,56 +52,15 @@ export const ourFileRouter = {
 
         await client.query(
           "UPDATE users SET storage_used = COALESCE(storage_used, 0) + $1 WHERE id = $2",
-          [file.size, metadata.userId]
+          [file.size, metadata.userId],
         );
 
-        if (metadata.tags && typeof metadata.tags === "string") {
-          const tagList = Array.from(
-            new Set(
-              metadata.tags
-                .split(",")
-                .map((t: string) => t.trim().toLowerCase())
-                .filter(Boolean)
-            )
-          );
-
-          if (tagList.length > 0) {
-            // Bulk insert/get all tags using PG Upsert to guarantee concurrency safety and return all IDs
-            const placeholders = tagList
-              .map((_, i) => `$${i + 1}`)
-              .join("), (");
-            
-            const tagsRes = await client.query(
-              `INSERT INTO tags (name) VALUES (${placeholders}) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name`,
-              tagList
-            );
-
-            const tagsMap = new Map(
-              tagsRes.rows.map((r) => [r.name, r.id])
-            );
-
-            // Map back to get all tag IDs
-            const tagIds = tagList
-              .map((t) => tagsMap.get(t))
-              .filter(Boolean) as number[];
-
-            // Post bulk relation mappings
-            if (tagIds.length > 0) {
-              const params: number[] = [screenshotId];
-              const valuesSQL = tagIds
-                .map((tagId, index) => {
-                  params.push(tagId);
-                  return `($1, $${index + 2})`;
-                })
-                .join(", ");
-
-              await client.query(
-                `INSERT INTO screenshot_tags (screenshot_id, tag_id) VALUES ${valuesSQL} ON CONFLICT DO NOTHING`,
-                params
-              );
-            }
-          }
-        }
+        await associateTagsWithEntity(
+          client,
+          screenshotId,
+          metadata.tags,
+          "screenshot",
+        );
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");

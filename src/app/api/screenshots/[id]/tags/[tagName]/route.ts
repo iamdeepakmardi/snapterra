@@ -4,7 +4,7 @@ import { getUserIdFromRequest } from "@/lib/auth";
 
 export async function DELETE(
   request: Request,
-  { params }: { params: Promise<{ id: string; tagName: string }> }
+  { params }: { params: Promise<{ id: string; tagName: string }> },
 ) {
   const userId = await getUserIdFromRequest();
   if (!userId) {
@@ -17,16 +17,18 @@ export async function DELETE(
     // Verify screenshot ownership
     const screenshotRes = await query(
       "SELECT id FROM screenshots WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
-      [id, userId]
+      [id, userId],
     );
     if (screenshotRes.rowCount === 0) {
       return NextResponse.json(
         { error: "Screenshot not found or unauthorized" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
-    const tagRes = await query("SELECT id FROM tags WHERE name = $1", [tagName]);
+    const tagRes = await query("SELECT id FROM tags WHERE name = $1", [
+      tagName,
+    ]);
     if (tagRes.rowCount === 0) {
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
     }
@@ -40,6 +42,9 @@ export async function DELETE(
     return NextResponse.json({ message: "Tag removed from screenshot" });
   } catch (error) {
     console.error("Error removing tag: ", error);
-    return NextResponse.json({ error: "Failed to remove tag" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to remove tag" },
+      { status: 500 },
+    );
   }
 }

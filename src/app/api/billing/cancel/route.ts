@@ -35,8 +35,7 @@ export async function POST() {
 
     const dodo = new DodoPayments({
       bearerToken: apiKey,
-      environment:
-        dodoEnvironment,
+      environment: dodoEnvironment,
     });
 
     // Fallback: If subscriptionId is missing in DB, try to find it via Dodo API
@@ -131,11 +130,14 @@ export async function POST() {
       // Immediately sync the status in local database
       await query(
         "UPDATE users SET cancel_at_period_end = true WHERE id = $1",
-        [userId]
+        [userId],
       );
     } catch (apiError: unknown) {
       console.error("[Cancel Subscription] Dodo API Error:", apiError);
-      const errorMessage = apiError instanceof Error ? apiError.message : "Failed to cancel subscription with Dodo Payments";
+      const errorMessage =
+        apiError instanceof Error
+          ? apiError.message
+          : "Failed to cancel subscription with Dodo Payments";
       return NextResponse.json(
         {
           error: errorMessage,

@@ -32,7 +32,7 @@ export async function PATCH(request: Request) {
     if (count !== taskIds.length) {
       return NextResponse.json(
         { error: "Unauthorized or invalid task IDs" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -42,8 +42,8 @@ export async function PATCH(request: Request) {
         prisma.tasks.update({
           where: { id },
           data: { position: index },
-        })
-      )
+        }),
+      ),
     );
 
     return NextResponse.json({ message: "Tasks reordered successfully" });
@@ -51,7 +51,7 @@ export async function PATCH(request: Request) {
     console.error("Error reordering tasks:", error);
     return NextResponse.json(
       { error: "Failed to reorder tasks" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

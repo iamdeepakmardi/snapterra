@@ -29,7 +29,10 @@ export function SidebarNav({ pathname, onClose }: SidebarNavProps) {
                 : "text-zinc-500 hover:bg-zinc-50 hover:text-black"
             }`}
           >
-            <Icon size={18} className={isActive ? "text-[#f06548]" : "text-zinc-400"} />
+            <Icon
+              size={18}
+              className={isActive ? "text-[#f06548]" : "text-zinc-400"}
+            />
             {item.label}
           </Link>
         );

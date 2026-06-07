@@ -197,7 +197,10 @@ export function SidebarForms({
             {isUploading || isSaving ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
-              <Plus size={16} className={isUploading || isSaving ? "" : "text-[#f06548]"} />
+              <Plus
+                size={16}
+                className={isUploading || isSaving ? "" : "text-[#f06548]"}
+              />
             )}
             {activeTab === "screenshot"
               ? "Save Screenshot"

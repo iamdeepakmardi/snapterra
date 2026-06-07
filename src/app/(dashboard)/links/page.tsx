@@ -42,7 +42,7 @@ export default function LinksPage() {
         fetchNextPage();
       }
     },
-    [fetchNextPage, hasNextPage, isFetchingNextPage]
+    [fetchNextPage, hasNextPage, isFetchingNextPage],
   );
 
   useEffect(() => {
@@ -61,7 +61,8 @@ export default function LinksPage() {
     toast.info("Deleting link...", { id: "delete-link" });
     deleteMutation.mutate(id, {
       onSuccess: () => toast.success("Link deleted", { id: "delete-link" }),
-      onError: () => toast.error("Failed to delete link", { id: "delete-link" }),
+      onError: () =>
+        toast.error("Failed to delete link", { id: "delete-link" }),
     });
   };
 
@@ -71,7 +72,7 @@ export default function LinksPage() {
       {
         onSuccess: () => toast.success(`Removed tag: ${tagName}`),
         onError: () => toast.error("Failed to remove tag"),
-      }
+      },
     );
   };
 
@@ -85,7 +86,10 @@ export default function LinksPage() {
             Links
           </h2>
           <div className="relative max-w-md w-full hidden sm:block">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+              size={16}
+            />
             <input
               type="text"
               placeholder="Search links by title, URL or tags..."
@@ -176,7 +180,10 @@ export default function LinksPage() {
               </div>
             ))}
 
-            <div ref={observerTarget} className="h-10 flex justify-center items-center">
+            <div
+              ref={observerTarget}
+              className="h-10 flex justify-center items-center"
+            >
               {isFetchingNextPage && (
                 <Loader2 size={24} className="animate-spin text-zinc-300" />
               )}

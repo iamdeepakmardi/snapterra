@@ -14,7 +14,9 @@ interface DodoPayloadData {
   };
 }
 
-export async function getUserIdFromPayload(data: DodoPayloadData): Promise<number | null> {
+export async function getUserIdFromPayload(
+  data: DodoPayloadData,
+): Promise<number | null> {
   const userId =
     data.metadata?.client_reference_id ||
     data.metadata?.external_user_id ||
@@ -53,17 +55,18 @@ export async function updateUserProStatus({
 }) {
   if (userId) {
     await query(
-      "UPDATE users SET is_pro = $1, subscription_id = $2, cancel_at_period_end = $3" + 
-      (dodoCustomerId ? ", dodo_customer_id = $4" : "") + 
-      " WHERE id = " + (dodoCustomerId ? "$5" : "$4"),
-      dodoCustomerId 
+      "UPDATE users SET is_pro = $1, subscription_id = $2, cancel_at_period_end = $3" +
+        (dodoCustomerId ? ", dodo_customer_id = $4" : "") +
+        " WHERE id = " +
+        (dodoCustomerId ? "$5" : "$4"),
+      dodoCustomerId
         ? [isPro, subscriptionId, cancelAtPeriodEnd, dodoCustomerId, userId]
-        : [isPro, subscriptionId, cancelAtPeriodEnd, userId]
+        : [isPro, subscriptionId, cancelAtPeriodEnd, userId],
     );
   } else {
     await query(
       "UPDATE users SET is_pro = $1, cancel_at_period_end = $2 WHERE subscription_id = $3",
-      [isPro, cancelAtPeriodEnd, subscriptionId]
+      [isPro, cancelAtPeriodEnd, subscriptionId],
     );
   }
 }
@@ -71,10 +74,18 @@ export async function updateUserProStatus({
 /**
  * Marks subscription as cancelled (access remains until end of period).
  */
-export async function markSubscriptionAsCancelled(userId: number | null, subscriptionId: string) {
+export async function markSubscriptionAsCancelled(
+  userId: number | null,
+  subscriptionId: string,
+) {
   if (userId) {
-    await query("UPDATE users SET cancel_at_period_end = true WHERE id = $1", [userId]);
+    await query("UPDATE users SET cancel_at_period_end = true WHERE id = $1", [
+      userId,
+    ]);
   } else {
-    await query("UPDATE users SET cancel_at_period_end = true WHERE subscription_id = $1", [subscriptionId]);
+    await query(
+      "UPDATE users SET cancel_at_period_end = true WHERE subscription_id = $1",
+      [subscriptionId],
+    );
   }
 }

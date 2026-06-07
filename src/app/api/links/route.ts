@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { query, getClient } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
+import { associateTagsWithEntity } from "@/lib/tags";
 
 const linkSchema = z.object({
   url: z.string().url("Invalid URL format"),
@@ -97,54 +98,7 @@ export async function POST(request: Request) {
     );
     const linkId = linkRes.rows[0].id;
 
-    if (tags && typeof tags === "string") {
-      const tagList = Array.from(
-        new Set(
-          tags
-            .split(",")
-            .map((t: string) => t.trim().toLowerCase())
-            .filter(Boolean)
-        )
-      );
-
-      if (tagList.length > 0) {
-        // Bulk insert/get all tags using PG Upsert to guarantee concurrency safety and return all IDs
-        const placeholders = tagList
-          .map((_, i) => `$${i + 1}`)
-          .join("), (");
-        
-        const tagsRes = await client.query(
-          `INSERT INTO tags (name) VALUES (${placeholders}) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name`,
-          tagList
-        );
-
-        const tagsMap = new Map(
-          tagsRes.rows.map((r) => [r.name, r.id])
-        );
-
-        // Map back to get all tag IDs
-        const tagIds = tagList
-          .map((t) => tagsMap.get(t))
-          .filter(Boolean) as number[];
-
-        // Post bulk relation mappings
-        if (tagIds.length > 0) {
-          const params: number[] = [linkId];
-          const valuesSQL = tagIds
-            .map((tagId, index) => {
-              params.push(tagId);
-              return `($1, $${index + 2})`;
-            })
-            .join(", ");
-
-          await client.query(
-            `INSERT INTO link_tags (link_id, tag_id) VALUES ${valuesSQL} ON CONFLICT DO NOTHING`,
-            params
-          );
-        }
-      }
-
-    }
+    await associateTagsWithEntity(client, linkId, tags, "link");
 
     await client.query("COMMIT");
 

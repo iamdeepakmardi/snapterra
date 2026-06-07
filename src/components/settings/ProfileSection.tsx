@@ -10,9 +10,7 @@ export function ProfileSection({ user }: ProfileSectionProps) {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <UserIcon size={18} className="text-[#f06548]" />
-        <h2 className="text-xl font-bold text-black tracking-tight">
-          Profile
-        </h2>
+        <h2 className="text-xl font-bold text-black tracking-tight">Profile</h2>
       </div>
       <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-4 hover:shadow-md transition-shadow">
         <div className="flex items-center gap-4">
