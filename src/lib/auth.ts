@@ -59,9 +59,14 @@ export const createToken = (userId: number) => {
 
 export const setAuthCookie = async (token: string) => {
   const cookieStore = await cookies();
+  const headersList = await headers();
+  const proto = headersList.get("x-forwarded-proto");
+  const referer = headersList.get("referer");
+  const isHttps = proto === "https" || referer?.startsWith("https://");
+
   cookieStore.set("snapterra_token", token, {
     httpOnly: true,
-    secure: isProduction,
+    secure: isProduction || !!isHttps,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30, // 30 days
