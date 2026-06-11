@@ -16,13 +16,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
-  }
-
   const userId = user.id;
 
   const { searchParams } = new URL(request.url);
@@ -33,7 +26,7 @@ export async function GET(request: Request) {
 
   try {
     let sql = `
-      SELECT l.*, STRING_AGG(t.name, ',') as tags 
+      SELECT l.*, STRING_AGG(t.name, ',') as tags
       FROM links l
       LEFT JOIN link_tags lt ON l.id = lt.link_id
       LEFT JOIN tags t ON lt.tag_id = t.id
@@ -43,9 +36,9 @@ export async function GET(request: Request) {
 
     if (q) {
       sql += ` AND (l.title ILIKE $${params.length + 1} OR l.url ILIKE $${params.length + 1} OR l.id IN (
-        SELECT lt_sub.link_id 
-        FROM link_tags lt_sub 
-        JOIN tags t_sub ON lt_sub.tag_id = t_sub.id 
+        SELECT lt_sub.link_id
+        FROM link_tags lt_sub
+        JOIN tags t_sub ON lt_sub.tag_id = t_sub.id
         WHERE t_sub.name ILIKE $${params.length + 1}
       ))`;
       params.push(`%${q}%`);
@@ -73,13 +66,6 @@ export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
   }
 
   const userId = user.id;

@@ -16,8 +16,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     if (!isLoading) {
       if (!user) {
         router.push("/login");
-      } else if (!user.is_pro) {
-        router.push("/upgrade");
       }
     }
   }, [user, isLoading, router]);

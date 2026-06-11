@@ -11,13 +11,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
-  }
-
   const userId = user.id;
   const { id } = await params;
   const client = await getClient();

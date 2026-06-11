@@ -46,7 +46,7 @@ export default function Hero() {
             href="/signup"
             className="px-8 py-3.5 bg-[#212529] text-white text-sm font-bold rounded-lg hover:bg-black transition-all active:scale-95 shadow-lg"
           >
-            Join Snapterra
+            Get Started for Free
           </Link>
           <Link
             href="#pricing"
