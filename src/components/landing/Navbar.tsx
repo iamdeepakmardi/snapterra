@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { LayoutGrid, Menu, X } from "lucide-react";
+import { useUserQuery } from "@/hooks/useUser";
 
 // Custom GitHub icon to match Lucide style (since it's missing in this version)
 const GithubIcon = ({ size = 16 }: { size?: number }) => (
@@ -26,6 +27,7 @@ const GithubIcon = ({ size = 16 }: { size?: number }) => (
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { data: user, isLoading } = useUserQuery();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -67,18 +69,31 @@ export default function Navbar() {
             </a>
           </div>
           <div className="flex items-center gap-4">
-            <Link
-              href="/login"
-              className="text-sm font-medium text-zinc-500 hover:text-black transition-colors"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="px-5 py-2.5 bg-black text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-all active:scale-95"
-            >
-              Start building
-            </Link>
+            {isLoading ? (
+              <div className="h-10 w-24 bg-zinc-100 animate-pulse rounded-lg" />
+            ) : user ? (
+              <Link
+                href="/tasks"
+                className="px-5 py-2.5 bg-black text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-all active:scale-95"
+              >
+                Go to Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-sm font-medium text-zinc-500 hover:text-black transition-colors"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="px-5 py-2.5 bg-black text-white text-sm font-bold rounded-lg hover:bg-zinc-800 transition-all active:scale-95"
+                >
+                  Start building
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -108,19 +123,34 @@ export default function Navbar() {
             <GithubIcon size={20} />
             GitHub
           </a>
-          <Link
-            href="/login"
-            className="block text-lg font-medium"
-            onClick={() => setIsMenuOpen(false)}
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="block w-full py-4 bg-black text-white text-center font-bold rounded-xl"
-          >
-            Start building
-          </Link>
+          {isLoading ? (
+            <div className="h-12 w-full bg-zinc-100 animate-pulse rounded-xl" />
+          ) : user ? (
+            <Link
+              href="/tasks"
+              className="block w-full py-4 bg-black text-white text-center font-bold rounded-xl"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="block text-lg font-medium"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="block w-full py-4 bg-black text-white text-center font-bold rounded-xl"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Start building
+              </Link>
+            </>
+          )}
         </motion.div>
       )}
     </nav>
