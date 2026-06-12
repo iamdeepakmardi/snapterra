@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { headers, cookies } from "next/headers";
 import { isProduction } from "@/lib/env";
+import prisma from "@/lib/prisma";
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -44,13 +45,18 @@ export const getAuthenticatedUser = async () => {
   const userId = await getUserIdFromRequest();
   if (!userId) return null;
 
-  const { query } = await import("./db");
-  const result = await query(
-    "SELECT id, email, is_pro, subscription_id, storage_used FROM users WHERE id = $1",
-    [userId],
-  );
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      is_pro: true,
+      subscription_id: true,
+      storage_used: true,
+    },
+  });
 
-  return result.rows[0] || null;
+  return user || null;
 };
 
 export const createToken = (userId: number) => {

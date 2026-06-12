@@ -1,4 +1,5 @@
-import { query } from "./db";
+import prisma from "./prisma";
+import { Prisma } from "@prisma/client";
 
 interface DodoPayloadData {
   metadata?: {
@@ -25,12 +26,17 @@ export async function getUserIdFromPayload(
   if (userId) return parseInt(userId);
 
   if (data.customer?.email) {
-    const userResult = await query(
-      "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
-      [data.customer.email],
-    );
-    if (userResult.rows.length > 0) {
-      return userResult.rows[0].id;
+    const user = await prisma.users.findFirst({
+      where: {
+        email: {
+          equals: data.customer.email,
+          mode: "insensitive",
+        },
+      },
+      select: { id: true },
+    });
+    if (user) {
+      return user.id;
     }
   }
 
@@ -54,20 +60,26 @@ export async function updateUserProStatus({
   dodoCustomerId?: string;
 }) {
   if (userId) {
-    await query(
-      "UPDATE users SET is_pro = $1, subscription_id = $2, cancel_at_period_end = $3" +
-        (dodoCustomerId ? ", dodo_customer_id = $4" : "") +
-        " WHERE id = " +
-        (dodoCustomerId ? "$5" : "$4"),
-      dodoCustomerId
-        ? [isPro, subscriptionId, cancelAtPeriodEnd, dodoCustomerId, userId]
-        : [isPro, subscriptionId, cancelAtPeriodEnd, userId],
-    );
+    const data: Prisma.usersUpdateInput = {
+      is_pro: isPro,
+      subscription_id: subscriptionId,
+      cancel_at_period_end: cancelAtPeriodEnd,
+    };
+    if (dodoCustomerId) {
+      data.dodo_customer_id = dodoCustomerId;
+    }
+    await prisma.users.update({
+      where: { id: userId },
+      data,
+    });
   } else {
-    await query(
-      "UPDATE users SET is_pro = $1, cancel_at_period_end = $2 WHERE subscription_id = $3",
-      [isPro, cancelAtPeriodEnd, subscriptionId],
-    );
+    await prisma.users.updateMany({
+      where: { subscription_id: subscriptionId },
+      data: {
+        is_pro: isPro,
+        cancel_at_period_end: cancelAtPeriodEnd,
+      },
+    });
   }
 }
 
@@ -79,13 +91,14 @@ export async function markSubscriptionAsCancelled(
   subscriptionId: string,
 ) {
   if (userId) {
-    await query("UPDATE users SET cancel_at_period_end = true WHERE id = $1", [
-      userId,
-    ]);
+    await prisma.users.update({
+      where: { id: userId },
+      data: { cancel_at_period_end: true },
+    });
   } else {
-    await query(
-      "UPDATE users SET cancel_at_period_end = true WHERE subscription_id = $1",
-      [subscriptionId],
-    );
+    await prisma.users.updateMany({
+      where: { subscription_id: subscriptionId },
+      data: { cancel_at_period_end: true },
+    });
   }
 }

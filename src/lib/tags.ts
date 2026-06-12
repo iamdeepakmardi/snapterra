@@ -1,16 +1,16 @@
-import { PoolClient } from "pg";
+import { Prisma } from "@prisma/client";
 
 /**
  * Parses a comma-separated string of tags, upserts them into the database,
  * and associates them with a target entity (link or screenshot).
  *
- * @param client The active PG pool client transaction.
+ * @param tx The active Prisma transaction or client.
  * @param entityId The ID of the link or screenshot.
  * @param tagsString The raw input tags string (comma-separated).
  * @param type The type of entity ("link" or "screenshot").
  */
 export async function associateTagsWithEntity(
-  client: PoolClient,
+  tx: Prisma.TransactionClient,
   entityId: number,
   tagsString: string | undefined | null,
   type: "link" | "screenshot",
@@ -32,37 +32,52 @@ export async function associateTagsWithEntity(
     return;
   }
 
-  // Bulk insert/get all tags using PG Upsert to guarantee concurrency safety and return all IDs
-  const placeholders = tagList.map((_, i) => `$${i + 1}`).join("), (");
+  // 1. Fetch tags that already exist
+  const existingTags = await tx.tags.findMany({
+    where: {
+      name: { in: tagList },
+    },
+  });
 
-  const tagsRes = await client.query(
-    `INSERT INTO tags (name) VALUES (${placeholders}) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name`,
-    tagList,
-  );
+  const existingNames = existingTags
+    .map((t) => t.name)
+    .filter((name): name is string => name !== null);
 
-  const tagsMap = new Map<string, number>(
-    tagsRes.rows.map((r: { name: string; id: number }) => [r.name, r.id]),
-  );
+  const missingNames = tagList.filter((name) => !existingNames.includes(name));
 
-  // Map back to get all tag IDs
-  const tagIds = tagList.map((t) => tagsMap.get(t)).filter(Boolean) as number[];
+  // 2. Insert missing tags in bulk
+  if (missingNames.length > 0) {
+    await tx.tags.createMany({
+      data: missingNames.map((name) => ({ name })),
+      skipDuplicates: true,
+    });
+  }
 
-  // Post bulk relation mappings
-  if (tagIds.length > 0) {
-    const params: number[] = [entityId];
-    const valuesSQL = tagIds
-      .map((tagId, index) => {
-        params.push(tagId);
-        return `($1, $${index + 2})`;
-      })
-      .join(", ");
+  // 3. Fetch all matching tags to retrieve their IDs
+  const allTags = await tx.tags.findMany({
+    where: {
+      name: { in: tagList },
+    },
+  });
 
-    const tableName = type === "link" ? "link_tags" : "screenshot_tags";
-    const idColumnName = type === "link" ? "link_id" : "screenshot_id";
-
-    await client.query(
-      `INSERT INTO ${tableName} (${idColumnName}, tag_id) VALUES ${valuesSQL} ON CONFLICT DO NOTHING`,
-      params,
-    );
+  // 4. Create relationships in relation table
+  if (allTags.length > 0) {
+    if (type === "link") {
+      await tx.link_tags.createMany({
+        data: allTags.map((tag) => ({
+          link_id: entityId,
+          tag_id: tag.id,
+        })),
+        skipDuplicates: true,
+      });
+    } else {
+      await tx.screenshot_tags.createMany({
+        data: allTags.map((tag) => ({
+          screenshot_id: entityId,
+          tag_id: tag.id,
+        })),
+        skipDuplicates: true,
+      });
+    }
   }
 }

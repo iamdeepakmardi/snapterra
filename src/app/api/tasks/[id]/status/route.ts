@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
 
 export async function PATCH(
@@ -15,14 +15,29 @@ export async function PATCH(
 
   try {
     const { status } = await request.json();
-    const result = await query(
-      "UPDATE tasks SET status = $1 WHERE id = $2 AND user_id = $3 RETURNING *",
-      [status, id, userId],
-    );
-    if (result.rowCount === 0) {
+
+    const task = await prisma.tasks.findFirst({
+      where: {
+        id: parseInt(id),
+        user_id: userId,
+        deleted_at: null,
+      },
+    });
+
+    if (!task) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
     }
-    return NextResponse.json(result.rows[0]);
+
+    const updatedTask = await prisma.tasks.update({
+      where: {
+        id: task.id,
+      },
+      data: {
+        status,
+      },
+    });
+
+    return NextResponse.json(updatedTask);
   } catch (error) {
     console.error("Error updating task status:", error);
     return NextResponse.json(

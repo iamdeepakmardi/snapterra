@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 
 interface RecentActivity {
@@ -25,38 +25,85 @@ export async function GET() {
   const userId = user.id;
 
   try {
-    const result = await Promise.all([
-      query(
-        "SELECT status, COUNT(*) as count FROM tasks WHERE user_id = $1 AND deleted_at IS NULL GROUP BY status",
-        [userId],
-      ),
-      query(
-        "SELECT COUNT(*) as count FROM links WHERE user_id = $1 AND deleted_at IS NULL",
-        [userId],
-      ),
-      query(
-        "SELECT COUNT(*) as count FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL",
-        [userId],
-      ),
-      query(
-        "SELECT 'link' as type, title, created_at, url as description FROM links WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
-        [userId],
-      ),
-      query(
-        "SELECT 'screenshot' as type, title, created_at, filename as description FROM screenshots WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 3",
-        [userId],
-      ),
+    const [
+      taskCounts,
+      linksCount,
+      screenshotsCount,
+      recentLinks,
+      recentScreenshots,
+    ] = await Promise.all([
+      prisma.tasks.groupBy({
+        by: ["status"],
+        where: {
+          user_id: userId,
+          deleted_at: null,
+        },
+        _count: {
+          _all: true,
+        },
+      }),
+      prisma.links.count({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+        },
+      }),
+      prisma.screenshots.count({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+        },
+      }),
+      prisma.links.findMany({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+        },
+        select: {
+          title: true,
+          created_at: true,
+          url: true,
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+        take: 3,
+      }),
+      prisma.screenshots.findMany({
+        where: {
+          user_id: userId,
+          deleted_at: null,
+        },
+        select: {
+          title: true,
+          created_at: true,
+          filename: true,
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+        take: 3,
+      }),
     ]);
 
-    const taskResult = result[0];
-    const linkResult = result[1];
-    const screenshotResult = result[2];
-    const recentLinks = result[3];
-    const recentScreenshots = result[4];
+    const formattedTasks = taskCounts.map((row) => ({
+      status: row.status || "todo",
+      count: row._count._all,
+    }));
 
-    const activity = [
-      ...(recentLinks.rows as RecentActivity[]),
-      ...(recentScreenshots.rows as RecentActivity[]),
+    const activity: RecentActivity[] = [
+      ...recentLinks.map((l) => ({
+        type: "link" as const,
+        title: l.title || "",
+        created_at: l.created_at ? l.created_at.toISOString() : "",
+        description: l.url,
+      })),
+      ...recentScreenshots.map((s) => ({
+        type: "screenshot" as const,
+        title: s.title || "",
+        created_at: s.created_at ? s.created_at.toISOString() : "",
+        description: s.filename || "",
+      })),
     ]
       .sort(
         (a, b) =>
@@ -65,12 +112,9 @@ export async function GET() {
       .slice(0, 5);
 
     return NextResponse.json({
-      tasks: taskResult.rows.map((row) => ({
-        status: row.status,
-        count: parseInt(row.count || "0"),
-      })),
-      linksCount: parseInt(linkResult.rows[0]?.count || "0"),
-      screenshotsCount: parseInt(screenshotResult.rows[0]?.count || "0"),
+      tasks: formattedTasks,
+      linksCount,
+      screenshotsCount,
       activity,
     });
   } catch (error) {

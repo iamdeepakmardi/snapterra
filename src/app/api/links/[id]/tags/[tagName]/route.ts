@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
 
 export async function DELETE(
@@ -15,29 +15,35 @@ export async function DELETE(
 
   try {
     // Verify link ownership
-    const linkRes = await query(
-      "SELECT id FROM links WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
-      [id, userId],
-    );
-    if (linkRes.rowCount === 0) {
+    const link = await prisma.links.findFirst({
+      where: {
+        id: parseInt(id),
+        user_id: userId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!link) {
       return NextResponse.json(
         { error: "Link not found or unauthorized" },
         { status: 404 },
       );
     }
 
-    const tagRes = await query("SELECT id FROM tags WHERE name = $1", [
-      tagName,
-    ]);
-    if (tagRes.rowCount === 0) {
+    const tag = await prisma.tags.findUnique({
+      where: { name: tagName },
+      select: { id: true },
+    });
+    if (!tag) {
       return NextResponse.json({ error: "Tag not found" }, { status: 404 });
     }
-    const tagId = tagRes.rows[0].id;
 
-    await query("DELETE FROM link_tags WHERE link_id = $1 AND tag_id = $2", [
-      id,
-      tagId,
-    ]);
+    await prisma.link_tags.deleteMany({
+      where: {
+        link_id: parseInt(id),
+        tag_id: tag.id,
+      },
+    });
 
     return NextResponse.json({ message: "Tag removed from link" });
   } catch (error) {

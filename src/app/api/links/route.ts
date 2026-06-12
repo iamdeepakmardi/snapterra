@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { query, getClient } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { associateTagsWithEntity } from "@/lib/tags";
+import { Prisma } from "@prisma/client";
 
 const linkSchema = z.object({
   url: z.string().url("Invalid URL format"),
@@ -32,34 +33,61 @@ export async function GET(request: Request) {
   const q = searchParams.get("q");
 
   try {
-    let sql = `
-      SELECT l.*, STRING_AGG(t.name, ',') as tags 
-      FROM links l
-      LEFT JOIN link_tags lt ON l.id = lt.link_id
-      LEFT JOIN tags t ON lt.tag_id = t.id
-      WHERE l.user_id = $1 AND l.deleted_at IS NULL
-    `;
-    const params: unknown[] = [userId];
+    const whereClause: Prisma.linksWhereInput = {
+      user_id: userId,
+      deleted_at: null,
+    };
 
     if (q) {
-      sql += ` AND (l.title ILIKE $${params.length + 1} OR l.url ILIKE $${params.length + 1} OR l.id IN (
-        SELECT lt_sub.link_id 
-        FROM link_tags lt_sub 
-        JOIN tags t_sub ON lt_sub.tag_id = t_sub.id 
-        WHERE t_sub.name ILIKE $${params.length + 1}
-      ))`;
-      params.push(`%${q}%`);
+      whereClause.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { url: { contains: q, mode: "insensitive" } },
+        {
+          link_tags: {
+            some: {
+              tags: {
+                name: { contains: q, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      ];
     }
 
-    sql += `
-      GROUP BY l.id
-      ORDER BY l.created_at DESC
-      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
-    `;
-    params.push(limit, offset);
+    const links = await prisma.links.findMany({
+      where: whereClause,
+      include: {
+        link_tags: {
+          include: {
+            tags: true,
+          },
+        },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+      take: limit,
+      skip: offset,
+    });
 
-    const result = await query(sql, params);
-    return NextResponse.json(result.rows);
+    const formattedLinks = links.map((link) => {
+      const tagsString = link.link_tags
+        .map((lt) => lt.tags?.name)
+        .filter(Boolean)
+        .join(",");
+
+      return {
+        id: link.id,
+        user_id: link.user_id,
+        url: link.url,
+        title: link.title,
+        created_at: link.created_at,
+        deleted_at: link.deleted_at,
+        tags: tagsString || null,
+      };
+    });
+
+    return NextResponse.json(formattedLinks);
   } catch (error) {
     console.error("Error fetching links: ", error);
     return NextResponse.json(
@@ -83,31 +111,32 @@ export async function POST(request: Request) {
   }
 
   const userId = user.id;
-  const client = await getClient();
 
   try {
     const body = await request.json();
     const validatedData = linkSchema.parse(body);
     const { title, url, tags } = validatedData;
 
-    await client.query("BEGIN");
+    const linkId = await prisma.$transaction(async (tx) => {
+      const link = await tx.links.create({
+        data: {
+          user_id: userId,
+          url,
+          title: title || "",
+        },
+        select: { id: true },
+      });
 
-    const linkRes = await client.query(
-      "INSERT INTO links (user_id, url, title) VALUES ($1, $2, $3) RETURNING id",
-      [userId, url, title || ""],
-    );
-    const linkId = linkRes.rows[0].id;
+      await associateTagsWithEntity(tx, link.id, tags, "link");
 
-    await associateTagsWithEntity(client, linkId, tags, "link");
-
-    await client.query("COMMIT");
+      return link.id;
+    });
 
     return NextResponse.json(
       { id: linkId, message: "Link saved with tags" },
       { status: 201 },
     );
   } catch (error) {
-    await client.query("ROLLBACK");
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: error.issues[0].message },
@@ -119,7 +148,5 @@ export async function POST(request: Request) {
       { error: "Failed to create link" },
       { status: 500 },
     );
-  } finally {
-    client.release();
   }
 }

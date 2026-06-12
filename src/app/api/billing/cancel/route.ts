@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUserIdFromRequest } from "@/lib/auth";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import DodoPayments from "dodopayments";
 import { dodoEnvironment } from "@/lib/env";
 
@@ -11,12 +11,15 @@ export async function POST() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const userResult = await query(
-      "SELECT email, subscription_id, dodo_customer_id FROM users WHERE id = $1",
-      [userId],
-    );
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        email: true,
+        subscription_id: true,
+        dodo_customer_id: true,
+      },
+    });
 
-    const user = userResult.rows[0];
     let subscriptionId = user?.subscription_id;
     const dodoCustomerId = user?.dodo_customer_id;
     const email = user?.email;
@@ -85,10 +88,13 @@ export async function POST() {
             );
 
             // Update our DB for next time
-            await query(
-              "UPDATE users SET subscription_id = $1, dodo_customer_id = $2 WHERE id = $3",
-              [subscriptionId, customerId, userId],
-            );
+            await prisma.users.update({
+              where: { id: userId },
+              data: {
+                subscription_id: subscriptionId,
+                dodo_customer_id: customerId,
+              },
+            });
           }
         }
       } catch (searchError) {
@@ -128,10 +134,10 @@ export async function POST() {
       );
 
       // Immediately sync the status in local database
-      await query(
-        "UPDATE users SET cancel_at_period_end = true WHERE id = $1",
-        [userId],
-      );
+      await prisma.users.update({
+        where: { id: userId },
+        data: { cancel_at_period_end: true },
+      });
     } catch (apiError: unknown) {
       console.error("[Cancel Subscription] Dodo API Error:", apiError);
       const errorMessage =

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { createToken, setAuthCookie } from "@/lib/auth";
 
 export async function POST(request: Request) {
@@ -15,12 +15,17 @@ export async function POST(request: Request) {
     }
 
     // 1. Check if user already exists
-    const existingUser = await query(
-      "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
-      [email],
-    );
+    const existingUser = await prisma.users.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+      select: { id: true },
+    });
 
-    if (existingUser.rows.length > 0) {
+    if (existingUser) {
       return NextResponse.json(
         { error: "User already exists" },
         { status: 400 },
@@ -31,12 +36,15 @@ export async function POST(request: Request) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // 3. Create user
-    const result = await query(
-      "INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id",
-      [email, hashedPassword],
-    );
+    const newUser = await prisma.users.create({
+      data: {
+        email: email.toLowerCase(),
+        password: hashedPassword,
+      },
+      select: { id: true },
+    });
 
-    const userId = result.rows[0].id;
+    const userId = newUser.id;
 
     // 4. Create session
     const token = createToken(userId);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
 
 export async function GET() {
@@ -10,16 +10,26 @@ export async function GET() {
   }
 
   try {
-    const result = await query(
-      "SELECT id, email, is_pro, storage_used, subscription_id, cancel_at_period_end FROM users WHERE id = $1",
-      [userId],
-    );
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        is_pro: true,
+        storage_used: true,
+        subscription_id: true,
+        cancel_at_period_end: true,
+      },
+    });
 
-    if (result.rows.length === 0) {
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(result.rows[0]);
+    return NextResponse.json({
+      ...user,
+      storage_used: user.storage_used ? user.storage_used.toString() : "0",
+    });
   } catch (error) {
     console.error("Auth Me Error:", error);
     return NextResponse.json(

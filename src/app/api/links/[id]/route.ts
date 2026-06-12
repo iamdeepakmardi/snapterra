@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function DELETE(
@@ -22,12 +22,18 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    const result = await query(
-      "UPDATE links SET deleted_at = NOW() WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING *",
-      [id, userId],
-    );
+    const result = await prisma.links.updateMany({
+      where: {
+        id: parseInt(id),
+        user_id: userId,
+        deleted_at: null,
+      },
+      data: {
+        deleted_at: new Date(),
+      },
+    });
 
-    if (result.rowCount === 0) {
+    if (result.count === 0) {
       return NextResponse.json(
         { message: "Link not found or unauthorized" },
         { status: 404 },

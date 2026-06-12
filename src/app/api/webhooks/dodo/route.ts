@@ -1,5 +1,5 @@
 import { Webhooks } from "@dodopayments/nextjs";
-import { query } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import {
   getUserIdFromPayload,
   updateUserProStatus,
@@ -79,7 +79,10 @@ export const POST = Webhooks({
     console.log(`[SDK Webhook] payment.succeeded: userId=${userId}`);
 
     if (userId) {
-      await query("UPDATE users SET is_pro = true WHERE id = $1", [userId]);
+      await prisma.users.update({
+        where: { id: userId },
+        data: { is_pro: true },
+      });
     }
   },
 

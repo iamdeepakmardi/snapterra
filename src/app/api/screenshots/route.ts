@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { query, getClient } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { associateTagsWithEntity } from "@/lib/tags";
+import { Prisma } from "@prisma/client";
 
 const screenshotSchema = z.object({
   filename: z.string().min(1, "Filename is required"),
@@ -32,34 +33,62 @@ export async function GET(request: Request) {
   const q = searchParams.get("q");
 
   try {
-    let sql = `
-      SELECT s.*, STRING_AGG(t.name, ',') as tags 
-      FROM screenshots s
-      LEFT JOIN screenshot_tags st ON s.id = st.screenshot_id
-      LEFT JOIN tags t ON st.tag_id = t.id
-      WHERE s.user_id = $1 AND s.deleted_at IS NULL
-    `;
-    const params: unknown[] = [userId];
+    const whereClause: Prisma.screenshotsWhereInput = {
+      user_id: userId,
+      deleted_at: null,
+    };
 
     if (q) {
-      sql += ` AND (s.title ILIKE $${params.length + 1} OR s.id IN (
-        SELECT st_sub.screenshot_id 
-        FROM screenshot_tags st_sub 
-        JOIN tags t_sub ON st_sub.tag_id = t_sub.id 
-        WHERE t_sub.name ILIKE $${params.length + 1}
-      ))`;
-      params.push(`%${q}%`);
+      whereClause.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        {
+          screenshot_tags: {
+            some: {
+              tags: {
+                name: { contains: q, mode: "insensitive" },
+              },
+            },
+          },
+        },
+      ];
     }
 
-    sql += `
-      GROUP BY s.id
-      ORDER BY s.created_at DESC
-      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
-    `;
-    params.push(limit, offset);
+    const screenshots = await prisma.screenshots.findMany({
+      where: whereClause,
+      include: {
+        screenshot_tags: {
+          include: {
+            tags: true,
+          },
+        },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+      take: limit,
+      skip: offset,
+    });
 
-    const result = await query(sql, params);
-    return NextResponse.json(result.rows);
+    const formattedScreenshots = screenshots.map((s) => {
+      const tagsString = s.screenshot_tags
+        .map((st) => st.tags?.name)
+        .filter(Boolean)
+        .join(",");
+
+      return {
+        id: s.id,
+        user_id: s.user_id,
+        filename: s.filename,
+        title: s.title,
+        size: s.size ? s.size.toString() : "0",
+        file_key: s.file_key,
+        created_at: s.created_at,
+        deleted_at: s.deleted_at,
+        tags: tagsString || null,
+      };
+    });
+
+    return NextResponse.json(formattedScreenshots);
   } catch (error) {
     console.error("Error fetching screenshots: ", error);
     return NextResponse.json(
@@ -83,31 +112,32 @@ export async function POST(request: Request) {
   }
 
   const userId = user.id;
-  const client = await getClient();
 
   try {
     const body = await request.json();
     const validatedData = screenshotSchema.parse(body);
     const { title, filename, tags } = validatedData;
 
-    await client.query("BEGIN");
+    const screenshotId = await prisma.$transaction(async (tx) => {
+      const screenshot = await tx.screenshots.create({
+        data: {
+          user_id: userId,
+          filename,
+          title: title || "",
+        },
+        select: { id: true },
+      });
 
-    const screenshotRes = await client.query(
-      "INSERT INTO screenshots (user_id, filename, title) VALUES ($1, $2, $3) RETURNING id",
-      [userId, filename, title || ""],
-    );
-    const screenshotId = screenshotRes.rows[0].id;
+      await associateTagsWithEntity(tx, screenshot.id, tags, "screenshot");
 
-    await associateTagsWithEntity(client, screenshotId, tags, "screenshot");
-
-    await client.query("COMMIT");
+      return screenshot.id;
+    });
 
     return NextResponse.json(
       { id: screenshotId, message: "Screenshot saved with tags" },
       { status: 201 },
     );
   } catch (error) {
-    await client.query("ROLLBACK");
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: error.issues[0].message },
@@ -119,7 +149,5 @@ export async function POST(request: Request) {
       { error: "Failed to create screenshot" },
       { status: 500 },
     );
-  } finally {
-    client.release();
   }
 }

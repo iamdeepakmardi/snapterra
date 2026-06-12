@@ -1,6 +1,6 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { getClient } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { z } from "zod";
 import { associateTagsWithEntity } from "@/lib/tags";
 
@@ -39,34 +39,39 @@ export const ourFileRouter = {
       };
     })
     .onUploadComplete(async ({ metadata, file }) => {
-      const client = await getClient();
       try {
-        await client.query("BEGIN");
-        const finalTitle = metadata.title || file.name;
+        await prisma.$transaction(async (tx) => {
+          const finalTitle = metadata.title || file.name;
 
-        const res = await client.query(
-          "INSERT INTO screenshots (user_id, filename, title, size, file_key) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-          [metadata.userId, file.ufsUrl, finalTitle, file.size, file.key],
-        );
-        const screenshotId = res.rows[0].id;
+          const screenshot = await tx.screenshots.create({
+            data: {
+              user_id: metadata.userId,
+              filename: file.ufsUrl,
+              title: finalTitle,
+              size: file.size,
+              file_key: file.key,
+            },
+            select: { id: true },
+          });
 
-        await client.query(
-          "UPDATE users SET storage_used = COALESCE(storage_used, 0) + $1 WHERE id = $2",
-          [file.size, metadata.userId],
-        );
+          await tx.users.update({
+            where: { id: metadata.userId },
+            data: {
+              storage_used: {
+                increment: file.size,
+              },
+            },
+          });
 
-        await associateTagsWithEntity(
-          client,
-          screenshotId,
-          metadata.tags,
-          "screenshot",
-        );
-        await client.query("COMMIT");
+          await associateTagsWithEntity(
+            tx,
+            screenshot.id,
+            metadata.tags,
+            "screenshot",
+          );
+        });
       } catch (error) {
-        await client.query("ROLLBACK");
         console.error("DATABASE ERROR in onUploadComplete:", error);
-      } finally {
-        client.release();
       }
     }),
 } satisfies FileRouter;

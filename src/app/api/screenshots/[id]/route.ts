@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getClient } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function DELETE(
@@ -20,57 +20,71 @@ export async function DELETE(
 
   const userId = user.id;
   const { id } = await params;
-  const client = await getClient();
 
   try {
-    await client.query("BEGIN");
+    const result = await prisma.$transaction(async (tx) => {
+      const screenshot = await tx.screenshots.findFirst({
+        where: {
+          id: parseInt(id),
+          user_id: userId,
+          deleted_at: null,
+        },
+        select: {
+          id: true,
+          size: true,
+          file_key: true,
+        },
+      });
 
-    const screenshotRes = await client.query(
-      "SELECT size, file_key FROM screenshots WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE",
-      [id, userId],
-    );
+      if (!screenshot) {
+        return null;
+      }
 
-    if (screenshotRes.rowCount === 0) {
-      await client.query("ROLLBACK");
+      await tx.screenshots.update({
+        where: { id: screenshot.id },
+        data: { deleted_at: new Date() },
+      });
+
+      if (screenshot.size && screenshot.size > BigInt(0)) {
+        const userRec = await tx.users.findUnique({
+          where: { id: userId },
+          select: { storage_used: true },
+        });
+        const currentStorage = userRec?.storage_used ? Number(userRec.storage_used) : 0;
+        const newStorage = Math.max(0, currentStorage - Number(screenshot.size));
+
+        await tx.users.update({
+          where: { id: userId },
+          data: {
+            storage_used: newStorage,
+          },
+        });
+      }
+
+      return screenshot;
+    });
+
+    if (!result) {
       return NextResponse.json(
         { message: "Screenshot not found" },
         { status: 404 },
       );
     }
 
-    const { size, file_key } = screenshotRes.rows[0];
-
-    await client.query(
-      "UPDATE screenshots SET deleted_at = NOW() WHERE id = $1 AND user_id = $2",
-      [id, userId],
-    );
-
-    if (size) {
-      await client.query(
-        "UPDATE users SET storage_used = GREATEST(0, COALESCE(storage_used, 0) - $1) WHERE id = $2",
-        [size, userId],
-      );
-    }
-
-    await client.query("COMMIT");
-
-    if (file_key) {
+    if (result.file_key) {
       const { UTApi } = await import("uploadthing/server");
       const utapi = new UTApi();
-      await utapi.deleteFiles(file_key).catch((err) => {
+      await utapi.deleteFiles(result.file_key).catch((err) => {
         console.error("Failed to delete file from Uploadthing:", err);
       });
     }
 
     return NextResponse.json({ message: "Screenshot moved to trash" });
   } catch (error) {
-    await client.query("ROLLBACK");
     console.error("Error deleting screenshot: ", error);
     return NextResponse.json(
       { error: "Failed to delete screenshot" },
       { status: 500 },
     );
-  } finally {
-    client.release();
   }
 }
