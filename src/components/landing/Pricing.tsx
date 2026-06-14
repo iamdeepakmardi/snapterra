@@ -43,56 +43,112 @@ export default function Pricing() {
           </motion.p>
         </div>
 
-        <div className="max-w-md mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto text-left">
+          {/* Free Plan */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, x: -20 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            className="relative group p-1.5 rounded-[2.5rem] bg-gradient-to-b from-[#f06548] to-[#f06548]/50 shadow-2xl shadow-[#f06548]/20"
+            className="p-1 rounded-[2.5rem] bg-zinc-100 border border-zinc-200"
           >
-            <div className="bg-white rounded-[2.3rem] p-10 space-y-8 text-left">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-2xl font-bold text-black">Pro Monthly</h3>
-                  <span className="px-3 py-1 rounded-full bg-[#f06548]/10 text-[#f06548] text-[10px] font-bold uppercase tracking-widest">
-                    Best Value
-                  </span>
+            <div className="bg-white rounded-[2.3rem] p-10 space-y-8 h-full flex flex-col justify-between">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-bold text-black">Free Plan</h3>
+                  <p className="text-zinc-500 text-sm leading-relaxed">
+                    Organize your links and keep your focus board running.
+                  </p>
                 </div>
-                <p className="text-zinc-500 text-sm leading-relaxed">
-                  The ultimate unified command center for digital creators.
-                </p>
-              </div>
 
-              <div className="flex items-baseline gap-1 pt-2">
-                <span className="text-6xl font-bold text-black">$6.9</span>
-                <span className="text-zinc-500 font-medium">/month</span>
-              </div>
+                <div className="flex items-baseline gap-1 pt-2">
+                  <span className="text-6xl font-bold text-black">$0</span>
+                  <span className="text-zinc-500 font-medium">/month</span>
+                </div>
 
-              <ul className="space-y-4 pt-6 border-t border-zinc-100">
-                {[
-                  "10GB High-Performance Storage",
-                  "Unlimited Screenshots & Links",
-                  "Kanban Task Board",
-                  "Manual Project Tagging",
-                  "Infinite Scroll Gallery",
-                  "Full-Screen Image Previews",
-                  "Priority Email Support",
-                ].map((feature, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center gap-3 text-zinc-700 text-sm"
-                  >
-                    <div className="flex-shrink-0 text-[#f06548]">
-                      <CheckCircle2 size={16} />
-                    </div>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
+                <ul className="space-y-4 pt-6 border-t border-zinc-100">
+                  {[
+                    "Unlimited Links",
+                    "Focus Board (Tasks)",
+                    "Manual Link Tagging",
+                    "Basic Dashboard Stats",
+                    "No Credit Card Required",
+                  ].map((feature, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center gap-3 text-zinc-700 text-sm"
+                    >
+                      <div className="flex-shrink-0 text-zinc-400">
+                        <CheckCircle2 size={16} />
+                      </div>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
               <Link
                 href="/signup"
-                className="block w-full py-4 bg-[#212529] text-white text-center font-bold rounded-2xl hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-[#212529]/20"
+                className="block w-full py-4 mt-8 bg-zinc-100 text-black text-center font-bold rounded-2xl hover:bg-zinc-200 transition-all active:scale-[0.98]"
+              >
+                Sign Up Free
+              </Link>
+            </div>
+          </motion.div>
+
+          {/* Pro Plan */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            className="relative group p-1 rounded-[2.5rem] bg-gradient-to-b from-[#f06548] to-[#f06548]/50 shadow-2xl shadow-[#f06548]/20"
+          >
+            <div className="bg-white rounded-[2.3rem] p-10 space-y-8 h-full flex flex-col justify-between">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-2xl font-bold text-black">
+                      Pro Monthly
+                    </h3>
+                    <span className="px-3 py-1 rounded-full bg-[#f06548]/10 text-[#f06548] text-[10px] font-bold uppercase tracking-widest">
+                      Popular
+                    </span>
+                  </div>
+                  <p className="text-zinc-500 text-sm leading-relaxed">
+                    Unlocks screenshot uploads with massive storage capacity.
+                  </p>
+                </div>
+
+                <div className="flex items-baseline gap-1 pt-2">
+                  <span className="text-6xl font-bold text-black">$6.9</span>
+                  <span className="text-zinc-500 font-medium">/month</span>
+                </div>
+
+                <ul className="space-y-4 pt-6 border-t border-zinc-100">
+                  {[
+                    "10GB Premium Storage",
+                    "Unlimited Screenshot Uploads",
+                    "Everything in Free Plan",
+                    "Infinite Scroll Gallery",
+                    "Full-Screen Image Previews",
+                    "Manual Tagging & Filter",
+                    "Priority Email Support",
+                  ].map((feature, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center gap-3 text-zinc-700 text-sm"
+                    >
+                      <div className="flex-shrink-0 text-[#f06548]">
+                        <CheckCircle2 size={16} />
+                      </div>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Link
+                href="/signup"
+                className="block w-full py-4 mt-8 bg-[#212529] text-white text-center font-bold rounded-2xl hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-[#212529]/20"
               >
                 Go Pro Now
               </Link>

@@ -3,7 +3,14 @@
 import { useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { LogOut, Loader2, LayoutGrid, X, User as UserIcon } from "lucide-react";
+import {
+  LogOut,
+  Loader2,
+  LayoutGrid,
+  X,
+  User as UserIcon,
+  Zap,
+} from "lucide-react";
 import { useUploadThing } from "@/lib/uploadthing";
 import api from "@/lib/axios";
 import { useCreateTaskMutation } from "@/hooks/useTasks";
@@ -73,6 +80,17 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
   const onSave = async () => {
     if (activeTab === "screenshot") {
       if (!selectedFile) return;
+      if (!user?.is_pro) {
+        toast.error("Pro subscription required to upload screenshots.", {
+          action: {
+            label: "Upgrade",
+            onClick: () => {
+              window.location.href = "/upgrade";
+            },
+          },
+        });
+        return;
+      }
       await startUpload([selectedFile], { title, tags });
     } else if (activeTab === "link") {
       if (!url) return;
@@ -161,6 +179,24 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
             <p className="text-xs font-bold text-zinc-900 truncate">
               {user.email}
             </p>
+          </div>
+        )}
+        {user && !user.is_pro && (
+          <div className="mx-2 my-1 p-3 bg-gradient-to-r from-[#f06548]/10 to-[#f06548]/5 rounded-xl border border-[#f06548]/20 flex flex-col gap-1.5">
+            <div className="text-xs font-bold text-black flex items-center gap-1.5">
+              <Zap size={14} className="text-[#f06548] fill-[#f06548]" />
+              Snapterra Pro
+            </div>
+            <p className="text-[11px] text-zinc-500 font-medium">
+              Upload screenshots and get 10GB storage.
+            </p>
+            <Link
+              href="/upgrade"
+              onClick={() => onClose?.()}
+              className="w-full text-center py-2 bg-[#f06548] hover:bg-[#e05336] text-white rounded-lg text-xs font-bold transition-colors"
+            >
+              Upgrade Now
+            </Link>
           </div>
         )}
         <Link

@@ -3,6 +3,7 @@
 import { useUserQuery, useLogoutMutation } from "@/hooks/useUser";
 import { Loader2, Check, Zap, LogOut } from "lucide-react";
 import { useState } from "react";
+import Link from "next/link";
 import api from "@/lib/axios";
 
 export default function UpgradePage() {
@@ -48,7 +49,13 @@ export default function UpgradePage() {
   return (
     <div className="min-h-screen bg-zinc-50 py-12 px-4">
       <div className="max-w-4xl mx-auto">
-        <div className="flex justify-end mb-8">
+        <div className="flex justify-between items-center mb-8">
+          <Link
+            href="/screenshots"
+            className="text-sm font-semibold text-zinc-500 hover:text-black transition-colors flex items-center gap-1 bg-white px-4 py-2 rounded-xl border border-zinc-200 shadow-sm hover:shadow-md active:scale-95"
+          >
+            ← Go to Dashboard (Free Version)
+          </Link>
           <button
             onClick={() => logoutMutation.mutate()}
             disabled={logoutMutation.isPending}

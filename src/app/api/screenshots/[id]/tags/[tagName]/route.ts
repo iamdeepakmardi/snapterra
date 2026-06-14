@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getUserIdFromRequest } from "@/lib/auth";
+import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; tagName: string }> },
 ) {
-  const userId = await getUserIdFromRequest();
-  if (!userId) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
+
+  if (!user.is_pro) {
+    return NextResponse.json(
+      { message: "Subscription required" },
+      { status: 403 },
+    );
+  }
+
+  const userId = user.id;
 
   const { id, tagName } = await params;
 
