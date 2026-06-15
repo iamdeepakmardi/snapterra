@@ -96,13 +96,24 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
       if (!url) return;
       setIsSaving(true);
       try {
-        await api.post("/links", { title, url, tags });
+        let formattedUrl = url.trim();
+        if (formattedUrl && !/^[a-zA-Z]+:\/\//.test(formattedUrl)) {
+          formattedUrl = `https://${formattedUrl}`;
+        }
+        await api.post("/links", { title, url: formattedUrl, tags });
         resetForm();
         queryClient.invalidateQueries({ queryKey: ["links"] });
         toast.success("Link saved successfully");
         onSuccess();
-      } catch {
-        toast.error("Failed to save link");
+      } catch (err: unknown) {
+        const errorData = err as {
+          response?: { data?: { error?: string; message?: string } };
+        };
+        const errorMessage =
+          errorData.response?.data?.error ||
+          errorData.response?.data?.message ||
+          "Failed to save link";
+        toast.error(errorMessage);
       } finally {
         setIsSaving(false);
       }
@@ -182,7 +193,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
           </div>
         )}
         {user && !user.is_pro && (
-          <div className="mx-2 my-1 p-3 bg-gradient-to-r from-[#f06548]/10 to-[#f06548]/5 rounded-xl border border-[#f06548]/20 flex flex-col gap-1.5">
+          <div className="mx-2 my-1 p-3 bg-linear-to-r from-[#f06548]/10 to-[#f06548]/5 rounded-xl border border-[#f06548]/20 flex flex-col gap-1.5">
             <div className="text-xs font-bold text-black flex items-center gap-1.5">
               <Zap size={14} className="text-[#f06548] fill-[#f06548]" />
               Snapterra Pro

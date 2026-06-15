@@ -10,7 +10,7 @@ export default function Pricing() {
       id="pricing"
       className="py-32 bg-white relative border-t border-zinc-100"
     >
-      <div className="absolute inset-0 bg-[#f06548]/5 [mask-image:radial-gradient(ellipse_at_center,transparent_20%,#000)]" />
+      <div className="absolute inset-0 bg-[#f06548]/5 mask-[radial-gradient(ellipse_at_center,transparent_20%,#000)]" />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10 space-y-16 text-center">
         <div className="space-y-4">

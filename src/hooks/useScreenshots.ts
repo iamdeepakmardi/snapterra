@@ -16,9 +16,10 @@ export interface Screenshot {
 /**
  * FETCH SCREENSHOTS: Infinite scrolling pagination
  */
-export const useScreenshotsQuery = (search?: string) => {
+export const useScreenshotsQuery = (search?: string, enabled = true) => {
   return useInfiniteQuery<Screenshot[]>({
     queryKey: ["screenshots", search],
+    enabled,
     queryFn: async ({ pageParam = 1 }) => {
       const { data } = await api.get(`/screenshots`, {
         params: {

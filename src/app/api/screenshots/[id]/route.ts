@@ -50,8 +50,13 @@ export async function DELETE(
           where: { id: userId },
           select: { storage_used: true },
         });
-        const currentStorage = userRec?.storage_used ? Number(userRec.storage_used) : 0;
-        const newStorage = Math.max(0, currentStorage - Number(screenshot.size));
+        const currentStorage = userRec?.storage_used
+          ? Number(userRec.storage_used)
+          : 0;
+        const newStorage = Math.max(
+          0,
+          currentStorage - Number(screenshot.size),
+        );
 
         await tx.users.update({
           where: { id: userId },

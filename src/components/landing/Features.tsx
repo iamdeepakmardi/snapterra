@@ -110,7 +110,7 @@ export default function Features() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="p-8 rounded-[2rem] bg-zinc-50 border border-zinc-100 space-y-6 hover:shadow-lg transition-all"
+                className="p-8 rounded-4xl bg-zinc-50 border border-zinc-100 space-y-6 hover:shadow-lg transition-all"
               >
                 <div className="w-12 h-12 rounded-xl bg-white border border-zinc-100 flex items-center justify-center text-[#f06548] shadow-sm">
                   {feature.icon}

@@ -6,7 +6,17 @@ import { associateTagsWithEntity } from "@/lib/tags";
 import { Prisma } from "@prisma/client";
 
 const linkSchema = z.object({
-  url: z.string().url("Invalid URL format"),
+  url: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed && !/^[a-zA-Z]+:\/\//.test(trimmed)) {
+        return `https://${trimmed}`;
+      }
+      return trimmed;
+    },
+    z.string().url({ message: "Invalid URL format" }),
+  ),
   title: z.string().max(200, "Title is too long").optional(),
   tags: z.string().max(500, "Tags string is too long").optional(),
 });

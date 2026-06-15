@@ -117,7 +117,7 @@ export default function Navbar() {
             href="https://github.com/belikedeep/snapterra"
             target="_blank"
             rel="noopener noreferrer"
-            className="block text-lg font-medium flex items-center gap-2"
+            className="flex text-lg font-medium items-center gap-2"
             onClick={() => setIsMenuOpen(false)}
           >
             <GithubIcon size={20} />

@@ -63,7 +63,7 @@ export default function Hero() {
           transition={{ delay: 0.6, duration: 0.8 }}
           className="mt-16 relative mx-auto w-full max-w-5xl rounded-2xl border border-zinc-200 shadow-2xl overflow-hidden bg-white p-2"
         >
-          <div className="rounded-xl border border-zinc-100 overflow-hidden bg-zinc-50 aspect-[16/9] flex flex-col">
+          <div className="rounded-xl border border-zinc-100 overflow-hidden bg-zinc-50 aspect-video flex flex-col">
             <div className="h-10 border-b border-zinc-100 bg-white flex items-center px-4 justify-between">
               <div className="flex gap-1.5">
                 <div className="w-2.5 h-2.5 rounded-full bg-zinc-200" />
