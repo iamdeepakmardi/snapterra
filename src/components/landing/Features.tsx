@@ -10,47 +10,52 @@ import {
   Cloud,
   ShieldCheck,
   Search,
-  MousePointer2,
-  Columns,
+  Sparkles,
 } from "lucide-react";
 
 const mainFeatures = [
   {
-    title: "Screenshot Gallery",
+    title: "AI Screenshot Gallery",
     description:
-      "Your visual inspiration, organized. Store high-fidelity screenshots in a dedicated, lightning-fast gallery.",
+      "Your visual inspiration, automatically organized. Upload screenshots and let Groq AI Vision inspect the image to suggest precise titles and tags.",
     details: [
       { icon: <Search size={12} />, text: "Infinite scrolling library" },
       {
-        icon: <Layout size={12} />,
-        text: "Manual tagging for project organization",
+        icon: <Sparkles size={12} />,
+        text: "AI vision auto-tagging & title suggestions",
       },
     ],
     icon: <ImageIcon className="w-6 h-6" />,
   },
   {
-    title: "Link Manager",
+    title: "AI Link Manager",
     description:
-      "Stop losing your tabs. A centralized repository for all your important URLs and project resources.",
+      "Stop losing your tabs. Centralize your URLs with smart parsing that extracts page HTML, suggests refined titles, and generates semantic tags.",
     details: [
       {
-        icon: <MousePointer2 size={12} />,
-        text: "Quick access with custom titles",
+        icon: <Sparkles size={12} />,
+        text: "AI website metadata parsing & cleaning",
       },
-      { icon: <Layout size={12} />, text: "Tag-based categorization" },
+      {
+        icon: <Layout size={12} />,
+        text: "One-click auto-fill for titles and tags",
+      },
     ],
     icon: <Link2 className="w-6 h-6" />,
   },
   {
     title: "Kanban Task Board",
     description:
-      "Manage your workflow with a built-in Kanban board. Track progress from idea to completion.",
+      "Manage your workflow with a built-in Kanban board. Use AI to refine task titles, generate detailed checklists, and auto-infer scheduled dates.",
     details: [
       {
-        icon: <Columns size={12} />,
-        text: "3-stage workflow: To Do, In Progress, Done",
+        icon: <Sparkles size={12} />,
+        text: "AI checklist generation & title refinement",
       },
-      { icon: <Zap size={12} />, text: "One-click status transitions" },
+      {
+        icon: <Zap size={12} />,
+        text: "Relative date extraction (e.g. 'tomorrow')",
+      },
     ],
     icon: <CheckCircle2 className="w-6 h-6" />,
   },

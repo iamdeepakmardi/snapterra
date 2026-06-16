@@ -68,8 +68,9 @@ export default function Pricing() {
                 <ul className="space-y-4 pt-6 border-t border-zinc-100">
                   {[
                     "Unlimited Links",
-                    "Focus Board (Tasks)",
-                    "Manual Link Tagging",
+                    "Task Board (Tasks)",
+                    "AI-Powered Link Autofill",
+                    "AI-Powered Task Refinement",
                     "Basic Dashboard Stats",
                     "No Credit Card Required",
                   ].map((feature, i) => (
@@ -77,7 +78,7 @@ export default function Pricing() {
                       key={i}
                       className="flex items-center gap-3 text-zinc-700 text-sm"
                     >
-                      <div className="flex-shrink-0 text-zinc-400">
+                      <div className="shrink-0 text-zinc-400">
                         <CheckCircle2 size={16} />
                       </div>
                       {feature}
@@ -100,7 +101,7 @@ export default function Pricing() {
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            className="relative group p-1 rounded-[2.5rem] bg-gradient-to-b from-[#f06548] to-[#f06548]/50 shadow-2xl shadow-[#f06548]/20"
+            className="relative group p-1 rounded-[2.5rem] bg-linear-to-b from-[#f06548] to-[#f06548]/50 shadow-2xl shadow-[#f06548]/20"
           >
             <div className="bg-white rounded-[2.3rem] p-10 space-y-8 h-full flex flex-col justify-between">
               <div className="space-y-6">
@@ -127,17 +128,17 @@ export default function Pricing() {
                   {[
                     "10GB Premium Storage",
                     "Unlimited Screenshot Uploads",
+                    "AI Screenshot Tagging & Title suggestions",
                     "Everything in Free Plan",
                     "Infinite Scroll Gallery",
                     "Full-Screen Image Previews",
-                    "Manual Tagging & Filter",
                     "Priority Email Support",
                   ].map((feature, i) => (
                     <li
                       key={i}
                       className="flex items-center gap-3 text-zinc-700 text-sm"
                     >
-                      <div className="flex-shrink-0 text-[#f06548]">
+                      <div className="shrink-0 text-[#f06548]">
                         <CheckCircle2 size={16} />
                       </div>
                       {feature}

@@ -37,13 +37,95 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
   const [activeTab, setActiveTab] = useState<"screenshot" | "link" | "task">(
     "screenshot",
   );
-  const [title, setTitle] = useState("");
-  const [tags, setTags] = useState("");
-  const [url, setUrl] = useState("");
-  const [description, setDescription] = useState("");
-  const [scheduledDate, setScheduledDate] = useState("");
+
+  // Screenshot states
+  const [screenshotTitle, setScreenshotTitle] = useState("");
+  const [screenshotTags, setScreenshotTags] = useState("");
+
+  // Link states
+  const [linkTitle, setLinkTitle] = useState("");
+  const [linkTags, setLinkTags] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+
+  // Task states
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskScheduledDate, setTaskScheduledDate] = useState("");
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const handleAnalyzeLink = async () => {
+    if (!linkUrl) return;
+    setIsAnalyzing(true);
+    toast.info("Extracting page metadata & analyzing with AI...", {
+      id: "ai-analyze",
+    });
+    try {
+      let formattedUrl = linkUrl.trim();
+      if (formattedUrl && !/^[a-zA-Z]+:\/\//.test(formattedUrl)) {
+        formattedUrl = `https://${formattedUrl}`;
+      }
+      const { data } = await api.post("/ai/analyze-link", {
+        url: formattedUrl,
+      });
+      if (data.title) setLinkTitle(data.title);
+      if (data.tags) setLinkTags(data.tags);
+      toast.success("AI Suggestions loaded!", { id: "ai-analyze" });
+    } catch (err: unknown) {
+      console.error(err);
+      const errorData = err as { response?: { data?: { error?: string } } };
+      const msg = errorData.response?.data?.error || "Failed to analyze link";
+      toast.error(msg, { id: "ai-analyze" });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleAnalyzeScreenshot = async (base64Image: string) => {
+    setIsAnalyzing(true);
+    toast.info("Analyzing image with Groq Vision...", { id: "ai-analyze" });
+    try {
+      const { data } = await api.post("/ai/analyze-screenshot", {
+        image: base64Image,
+      });
+      if (data.title) setScreenshotTitle(data.title);
+      if (data.tags) setScreenshotTags(data.tags);
+      toast.success("AI Suggestions loaded!", { id: "ai-analyze" });
+    } catch (err: unknown) {
+      console.error(err);
+      const errorData = err as { response?: { data?: { error?: string } } };
+      const msg =
+        errorData.response?.data?.error || "Failed to analyze screenshot";
+      toast.error(msg, { id: "ai-analyze" });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleAnalyzeTask = async () => {
+    if (!taskTitle) return;
+    setIsAnalyzing(true);
+    toast.info("Refining task with AI...", { id: "ai-analyze" });
+    try {
+      const { data } = await api.post("/ai/analyze-task", {
+        title: taskTitle,
+        description: taskDescription,
+      });
+      if (data.title) setTaskTitle(data.title);
+      if (data.description) setTaskDescription(data.description);
+      if (data.scheduled_date) setTaskScheduledDate(data.scheduled_date);
+      toast.success("Task optimized with AI!", { id: "ai-analyze" });
+    } catch (err: unknown) {
+      console.error(err);
+      const errorData = err as { response?: { data?: { error?: string } } };
+      const msg = errorData.response?.data?.error || "Failed to analyze task";
+      toast.error(msg, { id: "ai-analyze" });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   const { startUpload, isUploading } = useUploadThing("screenshotUploader", {
     onClientUploadComplete: async () => {
@@ -59,11 +141,14 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
 
   const resetForm = () => {
     setSelectedFile(null);
-    setTitle("");
-    setTags("");
-    setUrl("");
-    setDescription("");
-    setScheduledDate("");
+    setScreenshotTitle("");
+    setScreenshotTags("");
+    setLinkTitle("");
+    setLinkTags("");
+    setLinkUrl("");
+    setTaskTitle("");
+    setTaskDescription("");
+    setTaskScheduledDate("");
   };
 
   const handleLogout = () => {
@@ -73,7 +158,8 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
       setSelectedFile(e.target.files[0]);
-      if (!title) setTitle(e.target.files[0].name.split(".")[0]);
+      if (!screenshotTitle)
+        setScreenshotTitle(e.target.files[0].name.split(".")[0]);
     }
   };
 
@@ -91,16 +177,23 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
         });
         return;
       }
-      await startUpload([selectedFile], { title, tags });
+      await startUpload([selectedFile], {
+        title: screenshotTitle,
+        tags: screenshotTags,
+      });
     } else if (activeTab === "link") {
-      if (!url) return;
+      if (!linkUrl) return;
       setIsSaving(true);
       try {
-        let formattedUrl = url.trim();
+        let formattedUrl = linkUrl.trim();
         if (formattedUrl && !/^[a-zA-Z]+:\/\//.test(formattedUrl)) {
           formattedUrl = `https://${formattedUrl}`;
         }
-        await api.post("/links", { title, url: formattedUrl, tags });
+        await api.post("/links", {
+          title: linkTitle,
+          url: formattedUrl,
+          tags: linkTags,
+        });
         resetForm();
         queryClient.invalidateQueries({ queryKey: ["links"] });
         toast.success("Link saved successfully");
@@ -118,12 +211,12 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
         setIsSaving(false);
       }
     } else {
-      if (!title) return;
+      if (!taskTitle) return;
       createTaskMutation.mutate(
         {
-          title,
-          description,
-          scheduled_date: scheduledDate || null,
+          title: taskTitle,
+          description: taskDescription,
+          scheduled_date: taskScheduledDate || null,
         },
         {
           onSuccess: () => {
@@ -162,22 +255,33 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
         <SidebarForms
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          title={title}
-          setTitle={setTitle}
-          tags={tags}
-          setTags={setTags}
-          url={url}
-          setUrl={setUrl}
-          description={description}
-          setDescription={setDescription}
-          scheduledDate={scheduledDate}
-          setScheduledDate={setScheduledDate}
+          screenshotTitle={screenshotTitle}
+          setScreenshotTitle={setScreenshotTitle}
+          screenshotTags={screenshotTags}
+          setScreenshotTags={setScreenshotTags}
+          linkTitle={linkTitle}
+          setLinkTitle={setLinkTitle}
+          linkTags={linkTags}
+          setLinkTags={setLinkTags}
+          linkUrl={linkUrl}
+          setLinkUrl={setLinkUrl}
+          taskTitle={taskTitle}
+          setTaskTitle={setTaskTitle}
+          taskDescription={taskDescription}
+          setTaskDescription={setTaskDescription}
+          taskScheduledDate={taskScheduledDate}
+          setTaskScheduledDate={setTaskScheduledDate}
           selectedFile={selectedFile}
           fileInputRef={fileInputRef}
           handleFileChange={handleFileChange}
           onSave={onSave}
           isUploading={isUploading}
           isSaving={isSaving}
+          isAnalyzing={isAnalyzing}
+          handleAnalyzeLink={handleAnalyzeLink}
+          handleAnalyzeScreenshot={handleAnalyzeScreenshot}
+          handleAnalyzeTask={handleAnalyzeTask}
+          user={user}
         />
       </div>
 
