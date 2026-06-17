@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
+import { authClient } from "@/lib/auth/client";
 
 export interface User {
   id: number;
@@ -26,6 +27,11 @@ export const useLogoutMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      try {
+        await authClient.signOut();
+      } catch (err) {
+        console.error("Error signing out of Neon Auth:", err);
+      }
       await api.post("/auth/logout");
     },
     onSuccess: () => {

@@ -1,5 +1,20 @@
 import { Pool } from "pg";
 import { isProduction } from "@/lib/env";
+import "../../trace-buffer.js";
+
+// Add global exception handler for debugging
+if (typeof process !== "undefined") {
+  process.on("uncaughtException", (err) => {
+    console.error("UNCAUGHT EXCEPTION:", err);
+    if (err instanceof Error) {
+      console.error(err.stack);
+    }
+  });
+  
+  process.on("unhandledRejection", (reason, promise) => {
+    console.error("UNHANDLED REJECTION at:", promise, "reason:", reason);
+  });
+}
 
 let pool: Pool;
 

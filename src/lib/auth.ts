@@ -2,9 +2,13 @@ import jwt from "jsonwebtoken";
 import { headers, cookies } from "next/headers";
 import { isProduction } from "@/lib/env";
 import prisma from "@/lib/prisma";
+import { auth as neonAuth } from "@/lib/auth/server";
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
+  if (typeof secret !== "string") {
+    console.log("JWT_SECRET is not a string! Type:", typeof secret, "Value:", secret);
+  }
   if (!secret) {
     throw new Error("JWT_SECRET is not defined");
   }
@@ -26,7 +30,8 @@ export const getUserIdFromRequest = async () => {
   const token = cookieStore.get("snapterra_token")?.value;
 
   if (token) {
-    return verifyToken(token);
+    const userId = verifyToken(token);
+    if (userId) return userId;
   }
 
   // Fallback to Authorization header (for API/Mobile requests)
@@ -35,7 +40,42 @@ export const getUserIdFromRequest = async () => {
   const bearerToken = authHeader?.split(" ")[1];
 
   if (bearerToken) {
-    return verifyToken(bearerToken);
+    const userId = verifyToken(bearerToken);
+    if (userId) return userId;
+  }
+
+  // Fallback to Neon Auth session
+  try {
+    console.log("Attempting to get Neon Auth session...");
+    const sessionRes = await neonAuth.getSession();
+    console.log("Neon Auth session response received");
+    const session = sessionRes?.data;
+    if (session?.user?.email) {
+      const email = session.user.email.toLowerCase();
+      console.log("Neon Auth session user email:", email);
+      let user = await prisma.users.findUnique({
+        where: { email },
+        select: { id: true },
+      });
+
+      if (!user) {
+        console.log("Creating new user from Neon Auth session...");
+        user = await prisma.users.create({
+          data: {
+            email,
+            password: "",
+            is_pro: false,
+          },
+          select: { id: true },
+        });
+      }
+      return user.id;
+    }
+  } catch (err) {
+    console.error("Error in getUserIdFromRequest with Neon Auth session:", err);
+    if (err instanceof Error) {
+      console.error(err.stack);
+    }
   }
 
   return null;
