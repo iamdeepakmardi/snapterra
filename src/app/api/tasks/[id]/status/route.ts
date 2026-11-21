@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const userId = await getUserIdFromRequest();
   if (!userId) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -29,9 +26,7 @@ export async function PATCH(
     }
 
     const updatedTask = await prisma.tasks.update({
-      where: {
-        id: task.id,
-      },
+      where: { id: task.id },
       data: {
         status,
       },
@@ -40,9 +35,6 @@ export async function PATCH(
     return NextResponse.json(updatedTask);
   } catch (error) {
     console.error("Error updating task status:", error);
-    return NextResponse.json(
-      { error: "Failed to update task status" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to update task status" }, { status: 500 });
   }
 }

@@ -18,10 +18,7 @@ export async function GET(request: Request) {
   }
 
   if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
+    return NextResponse.json({ message: "Subscription required" }, { status: 403 });
   }
 
   const userId = user.id;
@@ -91,10 +88,7 @@ export async function GET(request: Request) {
     return NextResponse.json(formattedScreenshots);
   } catch (error) {
     console.error("Error fetching screenshots: ", error);
-    return NextResponse.json(
-      { error: "Failed to fetch screenshots" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch screenshots" }, { status: 500 });
   }
 }
 
@@ -105,10 +99,7 @@ export async function POST(request: Request) {
   }
 
   if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
+    return NextResponse.json({ message: "Subscription required" }, { status: 403 });
   }
 
   const userId = user.id;
@@ -133,21 +124,12 @@ export async function POST(request: Request) {
       return screenshot.id;
     });
 
-    return NextResponse.json(
-      { id: screenshotId, message: "Screenshot saved with tags" },
-      { status: 201 },
-    );
+    return NextResponse.json({ id: screenshotId, message: "Screenshot saved with tags" }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: error.issues[0].message },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     console.error("Error creating screenshot: ", error);
-    return NextResponse.json(
-      { error: "Failed to create screenshot" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to create screenshot" }, { status: 500 });
   }
 }

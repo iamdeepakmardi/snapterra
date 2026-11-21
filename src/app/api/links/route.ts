@@ -93,10 +93,7 @@ export async function GET(request: Request) {
     return NextResponse.json(formattedLinks);
   } catch (error) {
     console.error("Error fetching links: ", error);
-    return NextResponse.json(
-      { error: "Failed to fetch links" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch links" }, { status: 500 });
   }
 }
 
@@ -128,21 +125,12 @@ export async function POST(request: Request) {
       return link.id;
     });
 
-    return NextResponse.json(
-      { id: linkId, message: "Link saved with tags" },
-      { status: 201 },
-    );
+    return NextResponse.json({ id: linkId, message: "Link saved with tags" }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: error.issues[0].message },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     console.error("Error creating link: ", error);
-    return NextResponse.json(
-      { error: "Failed to create link" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to create link" }, { status: 500 });
   }
 }

@@ -14,35 +14,22 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
 
   const handleCancelSubscription = async () => {
-    if (
-      !confirm(
-        "Are you sure you want to cancel your subscription? You will lose Pro features at the end of your billing cycle.",
-      )
-    ) {
+    if (!confirm("Are you sure you want to cancel your subscription? You will lose Pro features at the end of your billing cycle.")) {
       return;
     }
 
     try {
       await api.post("/billing/cancel");
-      toast.success(
-        "Subscription cancellation requested. It may take a few moments to update.",
-      );
+      toast.success("Subscription cancellation requested. It may take a few moments to update.");
       queryClient.invalidateQueries({ queryKey: ["user"] });
     } catch {
-      toast.error(
-        "Failed to cancel subscription. Please try again or contact support.",
-      );
+      toast.error("Failed to cancel subscription. Please try again or contact support.");
     }
   };
 
-  const storageLimit = user?.is_pro
-    ? 10 * 1024 * 1024 * 1024
-    : 100 * 1024 * 1024; // 10GB Pro, 100MB Free
+  const storageLimit = user?.is_pro ? 10 * 1024 * 1024 * 1024 : 100 * 1024 * 1024; // 10GB Pro, 100MB Free
   const storageUsed = parseInt(user?.storage_used || "0");
-  const storagePercent = Math.min(
-    Math.round((storageUsed / storageLimit) * 100),
-    100,
-  );
+  const storagePercent = Math.min(Math.round((storageUsed / storageLimit) * 100), 100);
 
   const formatSize = (bytes: number) => {
     if (bytes === 0) return "0 Bytes";

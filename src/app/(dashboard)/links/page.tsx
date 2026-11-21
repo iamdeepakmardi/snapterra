@@ -1,21 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Link as LinkIcon,
-  Loader2,
-  Trash2,
-  X,
-  Globe,
-  ExternalLink,
-  Search,
-} from "lucide-react";
-import {
-  useLinksQuery,
-  useDeleteLinkMutation,
-  useRemoveLinkTagMutation,
-  LinkItem,
-} from "@/hooks/useLinks";
+import { Link as LinkIcon, Loader2, Trash2, X, Globe, ExternalLink, Search } from "lucide-react";
+import { useLinksQuery, useDeleteLinkMutation, useRemoveLinkTagMutation, LinkItem } from "@/hooks/useLinks";
 import useDebounce from "@/hooks/useDebounce";
 import { toast } from "sonner";
 
@@ -26,14 +13,7 @@ export default function LinksPage() {
   const deleteMutation = useDeleteLinkMutation();
   const removeTagMutation = useRemoveLinkTagMutation();
 
-  const {
-    data,
-    error,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useLinksQuery(debouncedSearch);
+  const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useLinksQuery(debouncedSearch);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
@@ -41,9 +21,7 @@ export default function LinksPage() {
       if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
         fetchNextPage();
       }
-    },
-    [fetchNextPage, hasNextPage, isFetchingNextPage],
-  );
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   useEffect(() => {
     const element = observerTarget.current;

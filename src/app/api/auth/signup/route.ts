@@ -8,28 +8,19 @@ export async function POST(request: Request) {
     const { email, password } = await request.json();
 
     if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
     // 1. Check if user already exists
     const existingUser = await prisma.users.findFirst({
       where: {
-        email: {
-          equals: email,
-          mode: "insensitive",
-        },
+        email: { equals: email, mode: "insensitive" },
       },
       select: { id: true },
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "User already exists" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "User already exists" }, { status: 400 });
     }
 
     // 2. Hash password
@@ -50,10 +41,7 @@ export async function POST(request: Request) {
     const token = createToken(userId);
     await setAuthCookie(token);
 
-    return NextResponse.json(
-      { message: "User created successfully", userId, redirectTo: "/upgrade" },
-      { status: 201 },
-    );
+    return NextResponse.json({ message: "User created successfully", userId, redirectTo: "/upgrade" }, { status: 201 });
   } catch (error) {
     console.error("Signup Error:", error);
     return NextResponse.json({ error: "Signup failed" }, { status: 500 });

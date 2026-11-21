@@ -40,11 +40,7 @@ export default function Navbar() {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center p-4 transition-all duration-300">
       <div
-        className={`w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between border rounded-2xl transition-all duration-300 ${
-          scrolled
-            ? "bg-white/80 backdrop-blur-xl border-zinc-200 shadow-sm"
-            : "bg-white border-zinc-100 shadow-sm"
-        }`}
+        className={`w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between border rounded-2xl transition-all duration-300 ${scrolled ? "bg-white/80 backdrop-blur-xl border-zinc-200 shadow-sm" : "bg-white border-zinc-100 shadow-sm"}`}
       >
         <Link href="/" className="flex items-center gap-2 group">
           <div className="bg-black text-white p-1.5 rounded-lg">

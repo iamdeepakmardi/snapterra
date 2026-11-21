@@ -29,10 +29,7 @@ export default function UpgradePage() {
       }
     } catch (err: unknown) {
       console.error("Upgrade error:", err);
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Failed to initiate checkout. Please try again.";
+      const errorMessage = err instanceof Error ? err.message : "Failed to initiate checkout. Please try again.";
       setError(errorMessage);
       setUpgrading(false);
     }

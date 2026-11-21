@@ -30,10 +30,7 @@ export async function PATCH(request: Request) {
     });
 
     if (count !== taskIds.length) {
-      return NextResponse.json(
-        { error: "Unauthorized or invalid task IDs" },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Unauthorized or invalid task IDs" }, { status: 403 });
     }
 
     // Transactionally update positions
@@ -49,9 +46,6 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Tasks reordered successfully" });
   } catch (error) {
     console.error("Error reordering tasks:", error);
-    return NextResponse.json(
-      { error: "Failed to reorder tasks" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to reorder tasks" }, { status: 500 });
   }
 }

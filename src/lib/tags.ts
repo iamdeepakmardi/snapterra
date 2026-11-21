@@ -34,9 +34,7 @@ export async function associateTagsWithEntity(
 
   // 1. Fetch tags that already exist
   const existingTags = await tx.tags.findMany({
-    where: {
-      name: { in: tagList },
-    },
+    where: { name: { in: tagList } },
   });
 
   const existingNames = existingTags
@@ -55,9 +53,7 @@ export async function associateTagsWithEntity(
 
   // 3. Fetch all matching tags to retrieve their IDs
   const allTags = await tx.tags.findMany({
-    where: {
-      name: { in: tagList },
-    },
+    where: { name: { in: tagList } },
   });
 
   // 4. Create relationships in relation table

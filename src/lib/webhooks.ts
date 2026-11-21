@@ -28,10 +28,7 @@ export async function getUserIdFromPayload(
   if (data.customer?.email) {
     const user = await prisma.users.findFirst({
       where: {
-        email: {
-          equals: data.customer.email,
-          mode: "insensitive",
-        },
+        email: { equals: data.customer.email, mode: "insensitive" },
       },
       select: { id: true },
     });

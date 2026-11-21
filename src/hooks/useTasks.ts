@@ -1,9 +1,4 @@
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  useInfiniteQuery,
-} from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import api from "@/lib/axios";
 
 export interface Task {
@@ -28,10 +23,7 @@ export interface BacklogInfiniteData {
   pageParams: number[];
 }
 
-export const useTasksColumnQuery = (
-  column: "backlog" | "today" | "done",
-  date?: string,
-) => {
+export const useTasksColumnQuery = (column: "backlog" | "today" | "done", date?: string) => {
   return useQuery<Task[]>({
     queryKey: ["tasks", column, date],
     queryFn: async () => {
@@ -49,9 +41,7 @@ export const useBacklogInfiniteQuery = () => {
   return useInfiniteQuery({
     queryKey: ["tasks", "backlog"],
     queryFn: async ({ pageParam = 0 }) => {
-      const { data } = await api.get("/tasks", {
-        params: { column: "backlog", cursor: pageParam },
-      });
+      const { data } = await api.get("/tasks", { params: { column: "backlog", cursor: pageParam } });
       return data;
     },
     initialPageParam: 0,
@@ -134,9 +124,7 @@ export const useUpdateTaskMutation = () => {
     },
     onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: ["tasks"] });
-      const previousState = queryClient
-        .getQueryCache()
-        .findAll({ queryKey: ["tasks"] });
+      const previousState = queryClient.getQueryCache().findAll({ queryKey: ["tasks"] });
 
       // Find the task across all caches
       const todayTasks = queryClient.getQueryData<Task[]>(["tasks", "today"]);
@@ -267,9 +255,7 @@ export const useReorderTasksMutation = () => {
     },
     onMutate: async ({ column, ids }) => {
       await queryClient.cancelQueries({ queryKey: ["tasks"] });
-      const previousState = queryClient
-        .getQueryCache()
-        .findAll({ queryKey: ["tasks"] });
+      const previousState = queryClient.getQueryCache().findAll({ queryKey: ["tasks"] });
 
       if (column === "today") {
         queryClient.setQueryData<Task[]>(["tasks", "today"], (old) => {

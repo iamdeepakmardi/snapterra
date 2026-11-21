@@ -1,19 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-  Image as ImageIcon,
-  Link as LinkIcon,
-  CheckCircle2,
-  FileUp,
-  Globe,
-  FileText,
-  Type,
-  Tag,
-  Loader2,
-  Plus,
-  Calendar,
-  Sparkles,
-} from "lucide-react";
+import { Image as ImageIcon, Link as LinkIcon, CheckCircle2, FileUp, Globe, FileText, Type, Tag, Loader2, Plus, Calendar, Sparkles } from "lucide-react";
 
 interface SidebarFormsProps {
   activeTab: "screenshot" | "link" | "task";
@@ -161,11 +148,7 @@ export function SidebarForms({
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 disabled={isUploading || isSaving || isAnalyzing || isResizing}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 text-[11px] font-bold rounded-lg transition-all ${
-                  isActive
-                    ? "bg-white text-black shadow-sm"
-                    : "text-zinc-500 hover:text-zinc-700"
-                } disabled:opacity-50`}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 text-[11px] font-bold rounded-lg transition-all ${isActive ? "bg-white text-black shadow-sm" : "text-zinc-500 hover:text-zinc-700"} disabled:opacity-50`}
               >
                 <Icon size={13} />
                 {tab.label}

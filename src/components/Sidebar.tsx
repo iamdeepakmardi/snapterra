@@ -3,14 +3,7 @@
 import { useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  LogOut,
-  Loader2,
-  LayoutGrid,
-  X,
-  User as UserIcon,
-  Zap,
-} from "lucide-react";
+import { LogOut, Loader2, LayoutGrid, X, User as UserIcon, Zap } from "lucide-react";
 import { useUploadThing } from "@/lib/uploadthing";
 import api from "@/lib/axios";
 import { useCreateTaskMutation } from "@/hooks/useTasks";
@@ -34,9 +27,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
   const { data: user } = useUserQuery();
   const logoutMutation = useLogoutMutation();
 
-  const [activeTab, setActiveTab] = useState<"screenshot" | "link" | "task">(
-    "screenshot",
-  );
+  const [activeTab, setActiveTab] = useState<"screenshot" | "link" | "task">("screenshot",);
 
   // Screenshot states
   const [screenshotTitle, setScreenshotTitle] = useState("");
@@ -59,17 +50,13 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
   const handleAnalyzeLink = async () => {
     if (!linkUrl) return;
     setIsAnalyzing(true);
-    toast.info("Extracting page metadata & analyzing with AI...", {
-      id: "ai-analyze",
-    });
+    toast.info("Extracting page metadata & analyzing with AI...", { id: "ai-analyze" });
     try {
       let formattedUrl = linkUrl.trim();
       if (formattedUrl && !/^[a-zA-Z]+:\/\//.test(formattedUrl)) {
         formattedUrl = `https://${formattedUrl}`;
       }
-      const { data } = await api.post("/ai/analyze-link", {
-        url: formattedUrl,
-      });
+      const { data } = await api.post("/ai/analyze-link", { url: formattedUrl });
       if (data.title) setLinkTitle(data.title);
       if (data.tags) setLinkTags(data.tags);
       toast.success("AI Suggestions loaded!", { id: "ai-analyze" });
@@ -87,9 +74,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
     setIsAnalyzing(true);
     toast.info("Analyzing image with Groq Vision...", { id: "ai-analyze" });
     try {
-      const { data } = await api.post("/ai/analyze-screenshot", {
-        image: base64Image,
-      });
+      const { data } = await api.post("/ai/analyze-screenshot", { image: base64Image });
       if (data.title) setScreenshotTitle(data.title);
       if (data.tags) setScreenshotTags(data.tags);
       toast.success("AI Suggestions loaded!", { id: "ai-analyze" });
@@ -109,10 +94,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
     setIsAnalyzing(true);
     toast.info("Refining task with AI...", { id: "ai-analyze" });
     try {
-      const { data } = await api.post("/ai/analyze-task", {
-        title: taskTitle,
-        description: taskDescription,
-      });
+      const { data } = await api.post("/ai/analyze-task", { title: taskTitle, description: taskDescription });
       if (data.title) setTaskTitle(data.title);
       if (data.description) setTaskDescription(data.description);
       if (data.scheduled_date) setTaskScheduledDate(data.scheduled_date);
@@ -317,11 +299,7 @@ const Sidebar = ({ onSuccess, onClose }: SidebarProps) => {
         <Link
           href="/settings"
           onClick={() => onClose?.()}
-          className={`flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${
-            pathname === "/settings"
-              ? "bg-zinc-100 text-black shadow-sm"
-              : "text-zinc-500 hover:bg-zinc-50 hover:text-black"
-          }`}
+          className={`flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${pathname === "/settings" ? "bg-zinc-100 text-black shadow-sm" : "text-zinc-500 hover:bg-zinc-50 hover:text-black"}`}
         >
           <UserIcon
             size={18}

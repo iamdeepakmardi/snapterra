@@ -23,11 +23,7 @@ export function SidebarNav({ pathname, onClose }: SidebarNavProps) {
             key={item.href}
             href={item.href}
             onClick={() => onClose?.()}
-            className={`flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${
-              isActive
-                ? "bg-zinc-100 text-black shadow-sm"
-                : "text-zinc-500 hover:bg-zinc-50 hover:text-black"
-            }`}
+            className={`flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${isActive ? "bg-zinc-100 text-black shadow-sm" : "text-zinc-500 hover:bg-zinc-50 hover:text-black"}`}
           >
             <Icon
               size={18}

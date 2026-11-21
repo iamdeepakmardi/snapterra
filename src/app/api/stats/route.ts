@@ -98,10 +98,7 @@ export async function GET() {
         description: s.filename || "",
       })),
     ]
-      .sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-      )
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 5);
 
     return NextResponse.json({
@@ -112,9 +109,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Stats Error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch dashboard stats" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch dashboard stats" }, { status: 500 });
   }
 }

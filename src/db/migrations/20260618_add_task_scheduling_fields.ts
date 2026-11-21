@@ -6,10 +6,7 @@ export async function up(knex: Knex): Promise<void> {
     table.date("scheduled_date").nullable().defaultTo(null);
 
     // Timestamp when the task was completed
-    table
-      .timestamp("completed_at", { useTz: true })
-      .nullable()
-      .defaultTo(null);
+    table.timestamp("completed_at", { useTz: true }).nullable().defaultTo(null);
 
     // Sort order within a column
     table.integer("position").defaultTo(0);

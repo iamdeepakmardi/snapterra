@@ -1,22 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Image as ImageIcon,
-  Loader2,
-  Trash2,
-  X,
-  Search,
-  Zap,
-  Check,
-  ArrowRight,
-} from "lucide-react";
-import {
-  useScreenshotsQuery,
-  useDeleteScreenshotMutation,
-  useRemoveScreenshotTagMutation,
-  Screenshot,
-} from "@/hooks/useScreenshots";
+import { Image as ImageIcon, Loader2, Trash2, X, Search, Zap, Check, ArrowRight } from "lucide-react";
+import { useScreenshotsQuery, useDeleteScreenshotMutation, useRemoveScreenshotTagMutation, Screenshot } from "@/hooks/useScreenshots";
 import { useUserQuery } from "@/hooks/useUser";
 import useDebounce from "@/hooks/useDebounce";
 import ImageModal from "@/components/ImageModal";
@@ -35,14 +21,7 @@ export default function ScreenshotsPage() {
 
   const isPro = !!user?.is_pro;
 
-  const {
-    data,
-    error,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useScreenshotsQuery(debouncedSearch, isPro);
+  const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useScreenshotsQuery(debouncedSearch, isPro);
 
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
@@ -50,9 +29,7 @@ export default function ScreenshotsPage() {
       if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
         fetchNextPage();
       }
-    },
-    [fetchNextPage, hasNextPage, isFetchingNextPage],
-  );
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   useEffect(() => {
     const element = observerTarget.current;

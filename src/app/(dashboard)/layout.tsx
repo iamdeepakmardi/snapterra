@@ -48,10 +48,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out lg:block shrink-0 h-full`}
       >
-        <Sidebar
-          onSuccess={handleSuccess}
-          onClose={() => setIsSidebarOpen(false)}
-        />
+        <Sidebar onSuccess={handleSuccess} onClose={() => setIsSidebarOpen(false)} />
       </div>
 
       <main className="flex-1 flex flex-col overflow-hidden w-full">

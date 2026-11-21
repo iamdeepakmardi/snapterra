@@ -40,11 +40,7 @@ export default function TaskColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex-1 flex flex-col min-w-[320px] bg-white rounded-2xl border transition-all duration-300 shadow-sm overflow-hidden ${
-        isOver
-          ? "border-[#f06548] ring-4 ring-[#f06548]/5 bg-[#f06548]/5"
-          : "border-zinc-100"
-      }`}
+      className={`flex-1 flex flex-col min-w-[320px] bg-white rounded-2xl border transition-all duration-300 shadow-sm overflow-hidden ${isOver ? "border-[#f06548] ring-4 ring-[#f06548]/5 bg-[#f06548]/5" : "border-zinc-100"}`}
     >
       <div className="p-5 border-b border-zinc-50 flex items-center justify-between bg-white">
         <div className="flex items-center gap-2">
@@ -58,11 +54,7 @@ export default function TaskColumn({
           {title !== "Done" && (
             <button
               onClick={() => setIsAdding(!isAdding)}
-              className={`p-1 rounded-lg transition-colors ${
-                isAdding
-                  ? "bg-zinc-200 text-zinc-600"
-                  : "text-zinc-400 hover:bg-zinc-100"
-              }`}
+              className={`p-1 rounded-lg transition-colors ${isAdding ? "bg-zinc-200 text-zinc-600" : "text-zinc-400 hover:bg-zinc-100"}`}
             >
               <Plus size={16} />
             </button>

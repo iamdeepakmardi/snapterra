@@ -1,46 +1,13 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar,
-  CheckCircle2,
-  Circle,
-  RotateCcw,
-} from "lucide-react";
-import {
-  useTasksColumnQuery,
-  useBacklogInfiniteQuery,
-  useCreateTaskMutation,
-  useUpdateTaskMutation,
-  useDeleteTaskMutation,
-  useReorderTasksMutation,
-  Task,
-} from "@/hooks/useTasks";
+import { ChevronLeft, ChevronRight, Calendar, CheckCircle2, Circle, RotateCcw } from "lucide-react";
+import { useTasksColumnQuery, useBacklogInfiniteQuery, useCreateTaskMutation, useUpdateTaskMutation, useDeleteTaskMutation, useReorderTasksMutation, Task } from "@/hooks/useTasks";
 import { toast } from "sonner";
-import {
-  DndContext,
-  DragOverlay,
-  rectIntersection,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragStartEvent,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  arrayMove,
-} from "@dnd-kit/sortable";
+import { DndContext, DragOverlay, rectIntersection, KeyboardSensor, PointerSensor, useSensor, useSensors, DragStartEvent, DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 import TaskColumn from "@/components/tasks/TaskColumn";
-import {
-  SortableTaskCard,
-  MemoizedTaskCard,
-} from "@/components/tasks/TaskCard";
+import { SortableTaskCard, MemoizedTaskCard } from "@/components/tasks/TaskCard";
 import EmptyState from "@/components/tasks/EmptyState";
 
 export default function TasksPage() {
@@ -58,10 +25,7 @@ export default function TasksPage() {
   const deleteTask = useDeleteTaskMutation();
   const reorderTasks = useReorderTasksMutation();
 
-  const backlogTasks = useMemo(
-    () => backlogQuery.data?.pages.flatMap((page) => page.tasks) || [],
-    [backlogQuery.data],
-  );
+  const backlogTasks = useMemo(() => backlogQuery.data?.pages.flatMap((page) => page.tasks) || [], [backlogQuery.data]);
 
   const todayTasks = useMemo(() => todayQuery.data || [], [todayQuery.data]);
   const doneTasks = useMemo(() => doneQuery.data || [], [doneQuery.data]);
@@ -92,9 +56,7 @@ export default function TasksPage() {
       if (doneTasks.some((t) => t.id === id)) return "done";
 
       return null;
-    },
-    [todayTasks, backlogTasks, doneTasks],
-  );
+    }, [todayTasks, backlogTasks, doneTasks]);
 
   const onDragStart = (event: DragStartEvent) => {
     const { active } = event;
@@ -169,16 +131,11 @@ export default function TasksPage() {
       } catch {
         toast.error("Failed to create task");
       }
-    },
-    [createTask],
-  );
+    }, [createTask]);
 
-  const handleDelete = useCallback(
-    (id: number) => {
+  const handleDelete = useCallback((id: number) => {
       deleteTask.mutate(id);
-    },
-    [deleteTask],
-  );
+    }, [deleteTask]);
 
   return (
     <div className="flex-1 flex flex-col bg-white overflow-hidden w-full h-full select-none">
@@ -225,9 +182,7 @@ export default function TasksPage() {
                       onClick={() => backlogQuery.fetchNextPage()}
                       className="w-full py-2 text-[10px] font-bold text-zinc-400 hover:text-zinc-900 transition-colors"
                     >
-                      {backlogQuery.isFetchingNextPage
-                        ? "LOADING..."
-                        : "LOAD MORE"}
+                      {backlogQuery.isFetchingNextPage ? "LOADING..." : "LOAD MORE"}
                     </button>
                   )}
                   {backlogTasks.length === 0 && !backlogQuery.isLoading && (
@@ -297,9 +252,7 @@ export default function TasksPage() {
                     <ChevronLeft size={14} />
                   </button>
                   <span className="text-[10px] font-bold text-zinc-600 px-1 min-w-[80px] text-center">
-                    {selectedDoneDate === new Date().toISOString().split("T")[0]
-                      ? "TODAY"
-                      : selectedDoneDate}
+                    {selectedDoneDate === new Date().toISOString().split("T")[0] ? "TODAY" : selectedDoneDate}
                   </span>
                   <button
                     onClick={() => {

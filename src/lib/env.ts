@@ -6,7 +6,4 @@ const nodeEnv = process.env.NODE_ENV as string;
 
 export const isProduction = nodeEnv === "production" || nodeEnv === "live_mode";
 
-export const dodoEnvironment =
-  nodeEnv === "live_mode" || nodeEnv === "production"
-    ? "live_mode"
-    : "test_mode";
+export const dodoEnvironment = nodeEnv === "live_mode" || nodeEnv === "production" ? "live_mode" : "test_mode";

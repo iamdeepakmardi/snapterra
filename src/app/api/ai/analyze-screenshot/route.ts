@@ -14,10 +14,7 @@ export async function POST(request: Request) {
   }
 
   if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
+    return NextResponse.json({ message: "Subscription required" }, { status: 403 });
   }
 
   try {
@@ -27,10 +24,7 @@ export async function POST(request: Request) {
 
     // Check if the image string starts with correct base64 prefix
     if (!image.startsWith("data:image/")) {
-      return NextResponse.json(
-        { error: "Invalid image format. Must be a base64 Data URL." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Invalid image format. Must be a base64 Data URL." }, { status: 400 });
     }
 
     const result = await analyzeScreenshotWithAI(image);
@@ -38,10 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: error.issues[0].message },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
 
     console.error("Error analyzing screenshot: ", error);

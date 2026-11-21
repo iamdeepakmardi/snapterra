@@ -73,9 +73,7 @@ export function StatsSection() {
   }
 
   const activeTasksCount = data?.tasks
-    ? data.tasks
-        .filter((t) => t.status !== "done")
-        .reduce((sum, current) => sum + current.count, 0)
+    ? data.tasks.filter((t) => t.status !== "done").reduce((sum, current) => sum + current.count, 0)
     : 0;
 
   return (

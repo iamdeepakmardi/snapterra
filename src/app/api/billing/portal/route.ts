@@ -10,10 +10,7 @@ export async function GET() {
 
     const apiKey = process.env.DODO_PAYMENTS_API_KEY;
     if (!apiKey) {
-      return NextResponse.json(
-        { error: "Billing not configured" },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "Billing not configured" }, { status: 500 });
     }
 
     // Note: In a real app, you would fetch the dodo_customer_id from your DB.
@@ -29,9 +26,6 @@ export async function GET() {
     return NextResponse.json({ url: portalUrl });
   } catch (error) {
     console.error("Billing Portal Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

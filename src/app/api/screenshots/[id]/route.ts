@@ -2,20 +2,14 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
   if (!user.is_pro) {
-    return NextResponse.json(
-      { message: "Subscription required" },
-      { status: 403 },
-    );
+    return NextResponse.json({ message: "Subscription required" }, { status: 403 });
   }
 
   const userId = user.id;
@@ -60,9 +54,7 @@ export async function DELETE(
 
         await tx.users.update({
           where: { id: userId },
-          data: {
-            storage_used: newStorage,
-          },
+          data: { storage_used: newStorage },
         });
       }
 
@@ -70,10 +62,7 @@ export async function DELETE(
     });
 
     if (!result) {
-      return NextResponse.json(
-        { message: "Screenshot not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ message: "Screenshot not found" }, { status: 404 });
     }
 
     if (result.file_key) {
@@ -87,9 +76,6 @@ export async function DELETE(
     return NextResponse.json({ message: "Screenshot moved to trash" });
   } catch (error) {
     console.error("Error deleting screenshot: ", error);
-    return NextResponse.json(
-      { error: "Failed to delete screenshot" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to delete screenshot" }, { status: 500 });
   }
 }

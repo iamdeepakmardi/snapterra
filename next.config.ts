@@ -4,14 +4,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**.ufs.sh",
-      },
-      {
-        protocol: "https",
-        hostname: "**.uploadthing.com",
-      },
+      { protocol: "https", hostname: "**.ufs.sh" },
+      { protocol: "https", hostname: "**.uploadthing.com" },
     ],
   },
 };

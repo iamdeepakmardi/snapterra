@@ -90,14 +90,7 @@ interface SortableTaskCardProps {
 }
 
 export function SortableTaskCard(props: SortableTaskCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: props.task.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.task.id });
 
   const style = {
     transform: CSS.Translate.toString(transform),

@@ -1,17 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import {
-  ImageIcon,
-  Link2,
-  CheckCircle2,
-  Layout,
-  Zap,
-  Cloud,
-  ShieldCheck,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { ImageIcon, Link2, CheckCircle2, Layout, Zap, Cloud, ShieldCheck, Search, Sparkles } from "lucide-react";
 
 const mainFeatures = [
   {
@@ -20,10 +10,7 @@ const mainFeatures = [
       "Your visual inspiration, automatically organized. Upload screenshots and let Groq AI Vision inspect the image to suggest precise titles and tags.",
     details: [
       { icon: <Search size={12} />, text: "Infinite scrolling library" },
-      {
-        icon: <Sparkles size={12} />,
-        text: "AI vision auto-tagging & title suggestions",
-      },
+      { icon: <Sparkles size={12} />, text: "AI vision auto-tagging & title suggestions" },
     ],
     icon: <ImageIcon className="w-6 h-6" />,
   },
@@ -32,14 +19,8 @@ const mainFeatures = [
     description:
       "Stop losing your tabs. Centralize your URLs with smart parsing that extracts page HTML, suggests refined titles, and generates semantic tags.",
     details: [
-      {
-        icon: <Sparkles size={12} />,
-        text: "AI website metadata parsing & cleaning",
-      },
-      {
-        icon: <Layout size={12} />,
-        text: "One-click auto-fill for titles and tags",
-      },
+      { icon: <Sparkles size={12} />, text: "AI website metadata parsing & cleaning" },
+      { icon: <Layout size={12} />, text: "One-click auto-fill for titles and tags" },
     ],
     icon: <Link2 className="w-6 h-6" />,
   },
@@ -48,14 +29,8 @@ const mainFeatures = [
     description:
       "Manage your workflow with a built-in Kanban board. Use AI to refine task titles, generate detailed checklists, and auto-infer scheduled dates.",
     details: [
-      {
-        icon: <Sparkles size={12} />,
-        text: "AI checklist generation & title refinement",
-      },
-      {
-        icon: <Zap size={12} />,
-        text: "Relative date extraction (e.g. 'tomorrow')",
-      },
+      { icon: <Sparkles size={12} />, text: "AI checklist generation & title refinement" },
+      { icon: <Zap size={12} />, text: "Relative date extraction (e.g. 'tomorrow')" },
     ],
     icon: <CheckCircle2 className="w-6 h-6" />,
   },

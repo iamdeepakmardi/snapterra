@@ -8,17 +8,12 @@ const f = createUploadthing();
 
 export const ourFileRouter = {
   screenshotUploader: f({
-    image: {
-      maxFileSize: "16MB",
-      maxFileCount: 1,
-    },
+    image: { maxFileSize: "16MB", maxFileCount: 1 },
   })
-    .input(
-      z.object({
-        title: z.string().optional(),
-        tags: z.string().optional(),
-      }),
-    )
+    .input(z.object({
+      title: z.string().optional(),
+      tags: z.string().optional(),
+    }))
     .middleware(async ({ input }) => {
       const user = await getAuthenticatedUser();
       if (!user) throw new Error("Unauthorized");
@@ -27,9 +22,7 @@ export const ourFileRouter = {
       const limit = user.is_pro ? 10 * 1024 * 1024 * 1024 : 100 * 1024 * 1024;
       const storageUsed = Number(user.storage_used || 0);
       if (storageUsed >= limit) {
-        throw new Error(
-          "Storage limit exceeded. Please delete old screenshots to free up space.",
-        );
+        throw new Error("Storage limit exceeded. Please delete old screenshots to free up space.");
       }
 
       return {
@@ -56,19 +49,10 @@ export const ourFileRouter = {
 
           await tx.users.update({
             where: { id: metadata.userId },
-            data: {
-              storage_used: {
-                increment: file.size,
-              },
-            },
+            data: { storage_used: { increment: file.size } },
           });
 
-          await associateTagsWithEntity(
-            tx,
-            screenshot.id,
-            metadata.tags,
-            "screenshot",
-          );
+          await associateTagsWithEntity(tx, screenshot.id, metadata.tags, "screenshot");
         });
       } catch (error) {
         console.error("DATABASE ERROR in onUploadComplete:", error);
