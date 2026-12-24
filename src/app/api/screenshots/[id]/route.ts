@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { parsePositiveInt } from "@/lib/validation";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getAuthenticatedUser();
@@ -14,12 +15,16 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
   const userId = user.id;
   const { id } = await params;
+  const screenshotId = parsePositiveInt(id);
+  if (!screenshotId) {
+    return NextResponse.json({ error: "Invalid screenshot ID" }, { status: 400 });
+  }
 
   try {
     const result = await prisma.$transaction(async (tx) => {
       const screenshot = await tx.screenshots.findFirst({
         where: {
-          id: parseInt(id),
+          id: screenshotId,
           user_id: userId,
           deleted_at: null,
         },
@@ -34,28 +39,21 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         return null;
       }
 
-      await tx.screenshots.update({
-        where: { id: screenshot.id },
+      const deleted = await tx.screenshots.updateMany({
+        where: { id: screenshot.id, user_id: userId, deleted_at: null },
         data: { deleted_at: new Date() },
       });
 
-      if (screenshot.size && screenshot.size > BigInt(0)) {
-        const userRec = await tx.users.findUnique({
-          where: { id: userId },
-          select: { storage_used: true },
-        });
-        const currentStorage = userRec?.storage_used
-          ? Number(userRec.storage_used)
-          : 0;
-        const newStorage = Math.max(
-          0,
-          currentStorage - Number(screenshot.size),
-        );
+      if (deleted.count === 0) {
+        return null;
+      }
 
-        await tx.users.update({
-          where: { id: userId },
-          data: { storage_used: newStorage },
-        });
+      if (screenshot.size && screenshot.size > BigInt(0)) {
+        await tx.$executeRaw`
+          UPDATE users
+          SET storage_used = GREATEST(0, COALESCE(storage_used, 0) - ${screenshot.size})
+          WHERE id = ${userId}
+        `;
       }
 
       return screenshot;
