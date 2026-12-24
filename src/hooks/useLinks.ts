@@ -62,7 +62,7 @@ export const useRemoveLinkTagMutation = () => {
       linkId: number;
       tagName: string;
     }) => {
-      await api.delete(`/links/${linkId}/tags/${tagName}`);
+      await api.delete(`/links/${linkId}/tags/${encodeURIComponent(tagName)}`);
     },
     onSuccess: () => {
       // Invalidate the cache to show updated tags

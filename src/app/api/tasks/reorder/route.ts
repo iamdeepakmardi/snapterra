@@ -14,18 +14,25 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid task IDs" }, { status: 400 });
     }
 
-    // Convert IDs to numbers
-    const taskIds = ids.map((id) => Number(id)).filter((id) => !isNaN(id));
+    // Convert IDs to validated positive integers and deduplicate
+    const taskIds = Array.from(
+      new Set(
+        ids
+          .map((id) => Number(id))
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    );
 
     if (taskIds.length === 0) {
       return NextResponse.json({ message: "No tasks to reorder" });
     }
 
-    // Verify ownership of all tasks
+    // Verify ownership of all non-deleted tasks
     const count = await prisma.tasks.count({
       where: {
         id: { in: taskIds },
         user_id: user.id,
+        deleted_at: null,
       },
     });
 

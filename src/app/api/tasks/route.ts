@@ -3,11 +3,16 @@ import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { isValidDateString, parseNonNegativeInt } from "@/lib/validation";
 
 const taskCreateSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(2000).optional(),
-  scheduled_date: z.string().nullable().optional(),
+  scheduled_date: z
+    .string()
+    .refine(isValidDateString, { message: "Invalid scheduled date" })
+    .nullable()
+    .optional(),
 });
 
 export async function GET(request: Request) {
@@ -28,7 +33,10 @@ export async function GET(request: Request) {
   try {
     if (column === "backlog") {
       const take = 50;
-      const skip = cursor ? parseInt(cursor) : 0;
+      const skip = cursor ? parseNonNegativeInt(cursor) : 0;
+      if (skip === null) {
+        return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+      }
 
       const tasks = await prisma.tasks.findMany({
         where: {
@@ -71,6 +79,9 @@ export async function GET(request: Request) {
     }
 
     if (column === "done") {
+      if (dateStr && !isValidDateString(dateStr)) {
+        return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
+      }
       const targetDate = dateStr ? new Date(dateStr) : new Date();
       targetDate.setUTCHours(0, 0, 0, 0);
       const nextDay = new Date(targetDate);

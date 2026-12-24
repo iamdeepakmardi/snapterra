@@ -62,7 +62,7 @@ export const useRemoveScreenshotTagMutation = () => {
       screenshotId: number;
       tagName: string;
     }) => {
-      await api.delete(`/screenshots/${screenshotId}/tags/${tagName}`);
+      await api.delete(`/screenshots/${screenshotId}/tags/${encodeURIComponent(tagName)}`);
     },
     onSuccess: () => {
       // Refresh to show updated tags

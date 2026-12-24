@@ -3,14 +3,25 @@ import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { isValidDateString, parsePositiveInt } from "@/lib/validation";
+
+const TASK_STATUSES = ["todo", "in-progress", "done"] as const;
 
 const taskUpdateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(2000).optional(),
-  status: z.string().optional(),
-  scheduled_date: z.string().nullable().optional(),
-  completed_at: z.string().nullable().optional(),
-  position: z.number().optional(),
+  status: z.enum(TASK_STATUSES).optional(),
+  scheduled_date: z
+    .string()
+    .refine(isValidDateString, { message: "Invalid scheduled date" })
+    .nullable()
+    .optional(),
+  completed_at: z
+    .string()
+    .refine(isValidDateString, { message: "Invalid completed_at date" })
+    .nullable()
+    .optional(),
+  position: z.number().int().min(0).optional(),
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +31,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
-  const taskId = parseInt(id);
+  const taskId = parsePositiveInt(id);
+  if (!taskId) {
+    return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
+  }
 
   try {
     const body = await request.json();
@@ -90,7 +104,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   }
 
   const { id } = await params;
-  const taskId = parseInt(id);
+  const taskId = parsePositiveInt(id);
+  if (!taskId) {
+    return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
+  }
 
   try {
     const task = await prisma.tasks.findUnique({

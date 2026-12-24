@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
+import { parsePositiveInt } from "@/lib/validation";
+
+const statusSchema = z.object({
+  status: z.enum(["todo", "in-progress", "done"]),
+});
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const userId = await getUserIdFromRequest();
@@ -9,13 +15,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
+  const taskId = parsePositiveInt(id);
+  if (!taskId) {
+    return NextResponse.json({ error: "Invalid task ID" }, { status: 400 });
+  }
 
   try {
-    const { status } = await request.json();
+    const body = await request.json().catch(() => null);
+    const parsed = statusSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid task status" }, { status: 400 });
+    }
+    const { status } = parsed.data;
 
     const task = await prisma.tasks.findFirst({
       where: {
-        id: parseInt(id),
+        id: taskId,
         user_id: userId,
         deleted_at: null,
       },
@@ -29,6 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       where: { id: task.id },
       data: {
         status,
+        completed_at: status === "done" ? task.completed_at ?? new Date() : null,
       },
     });
 
