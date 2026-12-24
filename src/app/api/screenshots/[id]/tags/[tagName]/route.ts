@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { parsePositiveInt } from "@/lib/validation";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; tagName: string }> }) {
   const user = await getAuthenticatedUser();
@@ -15,12 +16,17 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const userId = user.id;
 
   const { id, tagName } = await params;
+  const screenshotId = parsePositiveInt(id);
+  if (!screenshotId) {
+    return NextResponse.json({ error: "Invalid screenshot ID" }, { status: 400 });
+  }
+  const normalizedTag = decodeURIComponent(tagName).trim().toLowerCase();
 
   try {
     // Verify screenshot ownership
     const screenshot = await prisma.screenshots.findFirst({
       where: {
-        id: parseInt(id),
+        id: screenshotId,
         user_id: userId,
         deleted_at: null,
       },
@@ -31,7 +37,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
 
     const tag = await prisma.tags.findUnique({
-      where: { name: tagName },
+      where: { name: normalizedTag },
       select: { id: true },
     });
     if (!tag) {
@@ -40,7 +46,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     await prisma.screenshot_tags.deleteMany({
       where: {
-        screenshot_id: parseInt(id),
+        screenshot_id: screenshotId,
         tag_id: tag.id,
       },
     });

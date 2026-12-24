@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { associateTagsWithEntity } from "@/lib/tags";
+import { parsePagination } from "@/lib/validation";
 import { Prisma } from "@prisma/client";
 
 const linkSchema = z.object({
@@ -30,9 +31,7 @@ export async function GET(request: Request) {
   const userId = user.id;
 
   const { searchParams } = new URL(request.url);
-  const page = parseInt(searchParams.get("page") || "1");
-  const limit = parseInt(searchParams.get("limit") || "20");
-  const offset = (page - 1) * limit;
+  const { limit, offset } = parsePagination(searchParams);
   const q = searchParams.get("q");
 
   try {

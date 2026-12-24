@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getUserIdFromRequest } from "@/lib/auth";
+import { parsePositiveInt } from "@/lib/validation";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; tagName: string }> }) {
   const userId = await getUserIdFromRequest();
@@ -9,12 +10,17 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   }
 
   const { id, tagName } = await params;
+  const linkId = parsePositiveInt(id);
+  if (!linkId) {
+    return NextResponse.json({ error: "Invalid link ID" }, { status: 400 });
+  }
+  const normalizedTag = decodeURIComponent(tagName).trim().toLowerCase();
 
   try {
     // Verify link ownership
     const link = await prisma.links.findFirst({
       where: {
-        id: parseInt(id),
+        id: linkId,
         user_id: userId,
         deleted_at: null,
       },
@@ -25,7 +31,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
 
     const tag = await prisma.tags.findUnique({
-      where: { name: tagName },
+      where: { name: normalizedTag },
       select: { id: true },
     });
     if (!tag) {
@@ -34,7 +40,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     await prisma.link_tags.deleteMany({
       where: {
-        link_id: parseInt(id),
+        link_id: linkId,
         tag_id: tag.id,
       },
     });

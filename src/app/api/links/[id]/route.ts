@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { parsePositiveInt } from "@/lib/validation";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getAuthenticatedUser();
@@ -10,11 +11,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
   const userId = user.id;
   const { id } = await params;
+  const linkId = parsePositiveInt(id);
+  if (!linkId) {
+    return NextResponse.json({ error: "Invalid link ID" }, { status: 400 });
+  }
 
   try {
     const result = await prisma.links.updateMany({
       where: {
-        id: parseInt(id),
+        id: linkId,
         user_id: userId,
         deleted_at: null,
       },
