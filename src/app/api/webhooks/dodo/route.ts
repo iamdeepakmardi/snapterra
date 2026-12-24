@@ -1,9 +1,15 @@
 import { Webhooks } from "@dodopayments/nextjs";
 import prisma from "@/lib/prisma";
+import { isProduction } from "@/lib/env";
 import { getUserIdFromPayload, updateUserProStatus, markSubscriptionAsCancelled } from "@/lib/webhooks";
 
+const webhookKey = process.env.DODO_WEBHOOK_SECRET;
+if (!webhookKey && isProduction) {
+  console.error("[SDK Webhook] DODO_WEBHOOK_SECRET is not configured in production!");
+}
+
 export const POST = Webhooks({
-  webhookKey: process.env.DODO_WEBHOOK_SECRET || "ZHVtbXlfc2VjcmV0X2Zvcl9idWlsZA==",
+  webhookKey: webhookKey || "ZHVtbXlfc2VjcmV0X2Zvcl9idWlsZA==",
 
   onSubscriptionActive: async (payload) => {
     const { data } = payload;

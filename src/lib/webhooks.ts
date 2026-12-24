@@ -1,5 +1,6 @@
 import prisma from "./prisma";
 import { Prisma } from "@prisma/client";
+import { parsePositiveInt } from "./validation";
 
 interface DodoPayloadData {
   metadata?: {
@@ -23,7 +24,8 @@ export async function getUserIdFromPayload(
     data.metadata?.external_user_id ||
     data.customer?.metadata?.client_reference_id;
 
-  if (userId) return parseInt(userId);
+  const parsedUserId = parsePositiveInt(userId);
+  if (parsedUserId) return parsedUserId;
 
   if (data.customer?.email) {
     const user = await prisma.users.findFirst({
