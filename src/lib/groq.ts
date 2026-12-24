@@ -44,14 +44,13 @@ async function callGroqAPI(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(20000),
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error("Groq API Error Response:", errorText);
-    throw new Error(
-      `Groq API returned status ${response.status}: ${errorText}`,
-    );
+    console.error("Groq API Error Response:", response.status, errorText);
+    throw new Error(`AI service returned status ${response.status}`);
   }
 
   const data = (await response.json()) as {
@@ -148,10 +147,22 @@ Task Description: ${description || "N/A"}`;
   });
 
   try {
-    return JSON.parse(responseContent) as {
-      title: string;
-      description: string;
-      scheduled_date: string | null;
+    const parsed = JSON.parse(responseContent) as {
+      title?: unknown;
+      description?: unknown;
+      scheduled_date?: unknown;
+    };
+    const rawDate =
+      typeof parsed.scheduled_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.scheduled_date)
+        ? parsed.scheduled_date
+        : null;
+    return {
+      title: typeof parsed.title === "string" ? parsed.title.trim() : title,
+      description:
+        typeof parsed.description === "string"
+          ? parsed.description.trim()
+          : description || "",
+      scheduled_date: rawDate,
     };
   } catch {
     console.error("Failed to parse Groq response as JSON:", responseContent);
