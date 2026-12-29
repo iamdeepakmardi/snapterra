@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { parsePositiveInt } from "@/lib/validation";
+import { parsePositiveInt, safeDecodeURIComponent } from "@/lib/validation";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; tagName: string }> }) {
   const user = await getAuthenticatedUser();
@@ -20,7 +20,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!screenshotId) {
     return NextResponse.json({ error: "Invalid screenshot ID" }, { status: 400 });
   }
-  const normalizedTag = decodeURIComponent(tagName).trim().toLowerCase();
+  const decodedTag = safeDecodeURIComponent(tagName);
+  const normalizedTag = decodedTag?.trim().toLowerCase();
+  if (!normalizedTag) {
+    return NextResponse.json({ error: "Invalid tag name" }, { status: 400 });
+  }
 
   try {
     // Verify screenshot ownership

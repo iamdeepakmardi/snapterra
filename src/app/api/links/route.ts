@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { z } from "zod";
 import { associateTagsWithEntity } from "@/lib/tags";
-import { parsePagination } from "@/lib/validation";
+import { isHttpUrl, parsePagination } from "@/lib/validation";
 import { Prisma } from "@prisma/client";
 
 const linkSchema = z.object({
@@ -16,7 +16,10 @@ const linkSchema = z.object({
       }
       return trimmed;
     },
-    z.string().url({ message: "Invalid URL format" }),
+    z
+      .string()
+      .url({ message: "Invalid URL format" })
+      .refine(isHttpUrl, { message: "Only HTTP and HTTPS URLs are allowed" }),
   ),
   title: z.string().max(200, "Title is too long").optional(),
   tags: z.string().max(500, "Tags string is too long").optional(),

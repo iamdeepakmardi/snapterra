@@ -1,31 +1,22 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { analyzeLinkWithAI } from "@/lib/groq";
+import { isHttpUrl } from "@/lib/validation";
 import { z } from "zod";
 
 const requestSchema = z.object({
   url: z
     .string()
     .url({ message: "Invalid URL format" })
-    .refine(
-      (value) => {
-        try {
-          const parsed = new URL(value);
-          return parsed.protocol === "http:" || parsed.protocol === "https:";
-        } catch {
-          return false;
-        }
-      },
-      { message: "Only HTTP and HTTPS URLs are allowed" },
-    ),
+    .refine(isHttpUrl, { message: "Only HTTP and HTTPS URLs are allowed" }),
 });
 
 function isSafeExternalUrl(urlString: string): boolean {
+  if (!isHttpUrl(urlString)) {
+    return false;
+  }
   try {
     const parsed = new URL(urlString);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return false;
-    }
     const hostname = parsed.hostname.toLowerCase();
     if (
       hostname === "localhost" ||

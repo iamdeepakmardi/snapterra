@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link as LinkIcon, Loader2, Trash2, X, Globe, ExternalLink, Search } from "lucide-react";
 import { useLinksQuery, useDeleteLinkMutation, useRemoveLinkTagMutation, LinkItem } from "@/hooks/useLinks";
 import useDebounce from "@/hooks/useDebounce";
+import { isHttpUrl } from "@/lib/validation";
 import { toast } from "sonner";
 
 export default function LinksPage() {
@@ -108,14 +109,16 @@ export default function LinksPage() {
                         <h3 className="text-lg font-semibold text-black leading-tight wrap-break-words">
                           {item.title || "Untitled Link"}
                         </h3>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-zinc-400 hover:text-black transition-colors shrink-0"
-                        >
-                          <ExternalLink size={14} />
-                        </a>
+                        {isHttpUrl(item.url) && (
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-zinc-400 hover:text-black transition-colors shrink-0"
+                          >
+                            <ExternalLink size={14} />
+                          </a>
+                        )}
                       </div>
                       <p className="text-sm text-zinc-500 break-all mt-1">
                         {item.url}
